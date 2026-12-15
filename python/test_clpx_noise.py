@@ -12,6 +12,7 @@ from python.noiseestimation.clpx import (
     estimate_switched_product,
     estimate_paired_product,
     estimate_clpx_dot_product,
+    estimate_clpx_matrix_product,
     estimate_clpx_to_tlwes,
     estimate_clpx_multiplication_depth,
     estimate_tlwes_to_clpx,
@@ -147,6 +148,27 @@ class CLPXNoiseTest(unittest.TestCase):
                 estimate_paired_product(validbit=64, **({"w": 24} | options))
         with self.assertRaises(ValueError):
             estimate_tlwes_to_clpx(rotationP=params.lvlh1param)
+
+    def test_matrix_product_counts(self):
+        est = estimate_clpx_matrix_product(rows=2, inner=3, cols=5)
+        self.assertEqual(est.forward_pbs, 21 * 64)
+        self.assertEqual(est.reverse_pbs, 10 * (3 * 65 + 130 + 8))
+        for shape in ((0, 3, 2), (2, -1, 2), (2, 3, True), (1.5, 2, 2)):
+            with self.assertRaises(ValueError):
+                estimate_clpx_matrix_product(rows=shape[0], inner=shape[1], cols=shape[2])
+
+    def test_matrix_product_noise(self):
+        for coherent in (False, True):
+            dot = estimate_clpx_dot_product(terms=8, coherent=coherent)
+            cell = estimate_clpx_matrix_product(rows=1, inner=8, cols=1, coherent=coherent)
+            self.assertAlmostEqual(cell.pipeline_log2_failure, dot.pipeline_log2_failure)
+            est = estimate_clpx_matrix_product(rows=8, inner=8, cols=8, coherent=coherent)
+            self.assertEqual((est.output_bits, est.forward_pbs, est.reverse_pbs),
+                             (131, 8192, 21568))
+            self.assertAlmostEqual(est.forward_log2_failure, dot.forward_log2_failure + 3)
+            self.assertAlmostEqual(est.reverse_log2_failure, min(0., dot.reverse_log2_failure + 6))
+            self.assertEqual(est.conditional_reverse_log2_failure,
+                             min(0., dot.envelope.conditional_log2_failure + 6))
 
     def test_dot_product_width_and_counts(self):
         for terms, width, count in [(1, 128, 327), (2, 129, 332),

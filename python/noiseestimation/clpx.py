@@ -1199,3 +1199,49 @@ def estimate_clpx_dot_product(
         bits, 2 * validbit * terms, count, variance, forward, decoder, reverse,
         _union_log2([forward, decoder, reverse]), envelope,
     )
+
+
+@dataclass(frozen=True)
+class CLPXMatrixProductEstimate:
+    output_bits: int
+    forward_pbs: int
+    reverse_pbs: int
+    forward_log2_failure: float
+    decoder_log2_failure: float
+    reverse_log2_failure: float
+    pipeline_log2_failure: float
+    conditional_reverse_log2_failure: float
+
+
+def aggregate_clpx_matrix(*, rows: int, cols: int, entry: CLPXDotProductEstimate
+                          ) -> CLPXMatrixProductEstimate:
+    """Union over distinct input conversions and all output cells.
+
+    Each entry uses one row and one column of equally wide operands.
+    Reuse can correlate cells. Only the marginal estimates are needed.
+    """
+    if any(type(n) is not int or n < 1 for n in (rows, cols)):
+        raise ValueError("expected positive integer matrix dimensions")
+    outputs = rows * cols
+    shift = math.log2(outputs)
+    forward = min(0., entry.forward_log2_failure + math.log2(rows + cols) - 1)
+    decoder = min(0., entry.decoder_log2_failure + shift)
+    reverse = min(0., entry.reverse_log2_failure + shift)
+    return CLPXMatrixProductEstimate(
+        entry.output_bits, entry.forward_pbs // 2 * (rows + cols),
+        entry.reverse_pbs * outputs, forward, decoder, reverse,
+        _union_log2([forward, decoder, reverse]),
+        min(0., entry.envelope.conditional_log2_failure + shift),
+    )
+
+
+def estimate_clpx_matrix_product(
+    *, rows: int, inner: int, cols: int, validbit: int = 64, w: int = 24,
+    lanes: int = 8, shared: bool = True, coherent: bool = True,
+    forward_rms: float | None = None, reverse_rms: float | None = None,
+) -> CLPXMatrixProductEstimate:
+    """Pack each input once and evaluate one deferred dot product per cell."""
+    entry = estimate_clpx_dot_product(
+        terms=inner, validbit=validbit, w=w, lanes=lanes, shared=shared,
+        coherent=coherent, forward_rms=forward_rms, reverse_rms=reverse_rms)
+    return aggregate_clpx_matrix(rows=rows, cols=cols, entry=entry)
