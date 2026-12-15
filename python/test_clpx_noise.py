@@ -82,6 +82,35 @@ class CLPXNoiseTest(unittest.TestCase):
         np.testing.assert_array_equal(recovered + 65536*carry, z)
 
 
+    def test_shared_rotation_and_fft_floor(self):
+        cfg = dict(validbit=64, w=24, lanes=8)
+        separate = estimate_paired_product(**cfg)
+        shared = estimate_paired_product(**cfg, shared=True)
+        self.assertLess(shared.packed_variance, separate.packed_variance)
+        self.assertEqual(shared.forward_log2_failure, separate.forward_log2_failure)
+        self.assertAlmostEqual(shared.forward_log2_failure, -181.1553, places=4)
+        self.assertEqual(shared.total_reverse_pbs, 327)
+        low = estimate_paired_product(**cfg, shared=True, forward_rms=1e-12,
+                                      reverse_rms=1e-12)
+        self.assertEqual(low, shared)
+        measured = estimate_paired_product(**cfg, shared=True, forward_rms=4.8e-9,
+                                           reverse_rms=5.5e-9)
+        self.assertGreater(measured.packed_variance, shared.packed_variance)
+        self.assertGreater(measured.reverse_log2_failure, shared.reverse_log2_failure)
+        self.assertEqual(measured.envelope.limiting_decision, "bit")
+        self.assertLess(measured.pipeline_log2_failure, -64)
+        self.assertGreater(measured.envelope.conditional_log2_failure, -64)
+        stressed = estimate_paired_product(**cfg, forward_rms=3.4e-8, reverse_rms=5.5e-9)
+        self.assertGreater(stressed.pipeline_log2_failure, -64)
+
+    def test_invalid_shared_parameters(self):
+        for options in (dict(lanes=3), dict(lanes=8, w=20), dict(forward_rms=-1),
+                        dict(reverse_rms=math.nan), dict(forward_rms=math.inf)):
+            with self.assertRaises(ValueError):
+                estimate_paired_product(validbit=64, **({"w": 24} | options))
+        with self.assertRaises(ValueError):
+            estimate_tlwes_to_clpx(rotationP=params.lvlh1param)
+
     def test_paired_product(self):
         result = estimate_paired_product(validbit=64, w=24)
         self.assertEqual(result.total_reverse_pbs, 327)

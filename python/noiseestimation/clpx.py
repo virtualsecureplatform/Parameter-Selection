@@ -4,7 +4,7 @@
 The estimates compose the existing TFHE noise formulas in keyvariation.py along
 the operation sequences implemented in TFHEpp/include/clpx/bfv-clpx.hpp.
 These Gaussian screens assume additive independent errors. The ramp pair
-propagates address error modulo 1/16. Subsequent discrete tables refresh
+propagates address error modulo 1/16 or 1/20 for paired extraction. Subsequent discrete tables refresh
 noise conditional on correct decisions. No FFT error certificate is implied.
 """
 
@@ -238,6 +238,20 @@ def address_variance(brP, num_out: int = 1) -> float:
     return (1 + low.n * low.k * second) * step**2 / 12
 
 
+def _screen_pbs_variance(br, output_rms):
+    """Use the larger of modeled variance and measured total mean square.
+
+    RMS is in normalized torus units, measured about the output at the
+    actual rounded address. It already includes the row and FFT errors.
+    """
+    modeled = pbs_variance(br)
+    if output_rms is None:
+        return modeled
+    if not math.isfinite(output_rms) or not 0 < output_rms <= 0.5:
+        raise ValueError("expected normalized PBS output RMS in (0, 1/2]")
+    return max(modeled, (output_rms * br.targetP.q)**2)
+
+
 def digit_radius(digit: int, basebit: int) -> float:
     """Minimum normalized distance before a HomDecomp sign lookup.
 
@@ -361,6 +375,8 @@ def estimate_tlwes_to_clpx(
     bkP=default_params.lvl02param,
     sskP=default_params.lvl22param,
     input_variance: float | None = None,
+    rotationP=None,
+    output_rms: float | None = None,
 ) -> TLWES2CLPXEstimate:
     if validbit <= 0:
         raise ValueError("validbit must be positive")
@@ -373,7 +389,15 @@ def estimate_tlwes_to_clpx(
 
     input_var = float(iksP.domainP.σ if input_variance is None else input_variance)
     iks_var = identity_key_switch_variance(iksP, input_var)
-    pbs_var = pbs_variance(bkP)
+    # The shared key changes only the blind rotation. The annihilation
+    # key, truncation scale, and product still use the original CLPX ring.
+    if rotationP is None:
+        rotationP = bkP
+    if (rotationP.domainP is not bkP.domainP or
+            any(getattr(rotationP.targetP, attr) != getattr(bkP.targetP, attr)
+                for attr in ("n", "q", "k"))):
+        raise ValueError("rotation key must use the same input and output dimensions")
+    pbs_var = _screen_pbs_variance(rotationP, output_rms)
 
     target_bits = q_bits(bkP.targetP)
     truncation_bits = target_bits if w is None else int(w)
@@ -893,19 +917,21 @@ class SwitchedProductEstimate:
     pipeline_log2_failure: float
 
 
-def _forward_product(validbit, w):
+def _forward_product(validbit, w, lanes=4, shared=False, forward_rms=None):
     if validbit < 1 or validbit > 64:
         raise ValueError("expected 1 to 64 operand bits")
-    if w < 4 or w > 60 or w % 4:
-        raise ValueError("w must be a multiple of four from 4 through 60")
+    if lanes not in (4, 8) or w < lanes or w > 60 or w % lanes:
+        raise ValueError("expected 4 or 8 lanes and a positive multiple of lanes up to 60")
     P = default_params
     forward = dict(
-        validbit=validbit, w=w, num_multi=4, shift=w // 4 - 1,
+        validbit=validbit, w=w, num_multi=lanes, shift=w // lanes - 1,
         iksP=P.lvl1hparam, bkP=P.SS2CLPXlvlh2param, sskP=P.SS2CLPXlvl22param,
     )
-    packed = estimate_tlwes_to_clpx(**forward)
+    rotation = P.CLPX2TFHElvlh2param if shared else P.SS2CLPXlvlh2param
+    packed = estimate_tlwes_to_clpx(**forward, rotationP=rotation,
+                                    output_rms=forward_rms)
     margin = pbs_input_margin_log2(
-        P.SS2CLPXlvlh2param, packed.iks_variance, num_out=4,
+        rotation, packed.iks_variance, num_out=lanes,
         input_plain_modulus=P.lvl1param.plain_modulus,
     )
     forward_fail = _margin_failure_log2(margin, 2 * validbit)
@@ -913,7 +939,7 @@ def _forward_product(validbit, w):
         initial_coefficient_variance=packed.packed_variance,
         max_multiplications=1, P=P.SS2CLPXlvl2param, model="paper", **forward,
     ).steps[1]
-    return product, forward_fail
+    return product, forward_fail, packed.packed_variance
 
 
 def estimate_switched_product(*, validbit: int, w: int, basebit: int) -> SwitchedProductEstimate:
@@ -926,7 +952,7 @@ def estimate_switched_product(*, validbit: int, w: int, basebit: int) -> Switche
     if basebit not in (2, 4):
         raise ValueError("TFHEpp supports two- or four-bit digits")
     P = default_params
-    product, forward_fail = _forward_product(validbit, w)
+    product, forward_fail, _ = _forward_product(validbit, w)
     reverse = estimate_clpx_to_tlwes(
         validbit=2 * validbit, numdigit=1 + 16 // basebit, basebit=basebit,
         carry_mode="single" if basebit == 4 else "legacy",
@@ -948,7 +974,8 @@ class ReverseEnvelope:
 
 
 def reverse_envelope(*, validbit: int, basebit: int, input_variance: float,
-                     products: int = 1, paired: bool = False) -> ReverseEnvelope:
+                     products: int = 1, paired: bool = False,
+                     reverse_rms: float | None = None) -> ReverseEnvelope:
     """Conditional error budget for the 16-bit block implementation.
 
     Assume each primitive error is bounded by t times its normalized RMS
@@ -993,7 +1020,7 @@ def reverse_envelope(*, validbit: int, basebit: int, input_variance: float,
         r1 = primitive(address_variance(br1), qh)
         r2 = primitive(address_variance(br2), qh)
         b1 = primitive(pbs_variance(br1), q1)
-        b2 = primitive(pbs_variance(br2), q2)
+        b2 = primitive(_screen_pbs_variance(br2, reverse_rms), q2)
         source = 0 if bias else math.sqrt(input_variance) / q2
         if paired:
             lut = 0.5 / q2 if bias else 0
@@ -1052,16 +1079,24 @@ class PairedProductEstimate:
     reverse_log2_failure: float
     pipeline_log2_failure: float
     envelope: ReverseEnvelope
+    packed_variance: float
 
 
-def estimate_paired_product(*, validbit: int, w: int) -> PairedProductEstimate:
+def estimate_paired_product(
+    *, validbit: int, w: int, lanes: int = 4, shared: bool = False,
+    forward_rms: float | None = None, reverse_rms: float | None = None,
+) -> PairedProductEstimate:
     """Gaussian screen and separate conditional envelope for paired TFHEpp.
 
     The operand width is validbit. The reverse switch uses 16-bit blocks,
     direct Boolean extraction, and a single carry lookup at each boundary.
+    Set lanes=8 and shared=True for the eight-lane shared-key implementation.
+    Optional normalized lvl2 PBS output RMS values apply a measured floor
+    in both the Gaussian and absolute-error calculations. Omitting them
+    excludes FFT error. Neither calculation establishes tail probabilities.
     Variance addition is heuristic, especially across shared ramp endpoints.
     """
-    product, forward = _forward_product(validbit, w)
+    product, forward, packed = _forward_product(validbit, w, lanes, shared, forward_rms)
     P = default_params
     br1, br2 = P.lvlh1param, P.CLPX2TFHElvlh2param
     q1, q2, qh = br1.targetP.q, br2.targetP.q, br1.domainP.q
@@ -1069,7 +1104,8 @@ def estimate_paired_product(*, validbit: int, w: int) -> PairedProductEstimate:
     k21 = identity_key_switch_variance(P.lvl21param) / q1**2
     k1h = identity_key_switch_variance(P.lvl1hparam) / qh**2
     r1, r2 = (address_variance(br) / qh**2 for br in (br1, br2))
-    u1, u2 = pbs_variance(br1) / q1**2, pbs_variance(br2) / q2**2
+    u1 = pbs_variance(br1) / q1**2
+    u2 = _screen_pbs_variance(br2, reverse_rms) / q2**2
     vin = product.coefficient_variance / q2**2
     vf = (vin + 2 * (k20 + r2) + u2) / 100 + u2
     # Use the worst endpoint pair (1^2 + 4^2), including for the first pair.
@@ -1093,8 +1129,8 @@ def estimate_paired_product(*, validbit: int, w: int) -> PairedProductEstimate:
     terms.append(_failure_log2(1 / 8, u1, bits - blocks + 1))
     reverse = _union_log2(terms)
     envelope = reverse_envelope(validbit=bits, basebit=2, paired=True,
-                                input_variance=product.coefficient_variance)
+                                reverse_rms=reverse_rms, input_variance=product.coefficient_variance)
     return PairedProductEstimate(
         product, 3 * validbit + bits + blocks - 1, forward, rounding, reverse,
-        _union_log2([forward, product.union_log2_failure, reverse]), envelope,
+        _union_log2([forward, product.union_log2_failure, reverse]), envelope, packed,
     )
