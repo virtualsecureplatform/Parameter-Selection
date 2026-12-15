@@ -975,17 +975,22 @@ class ReverseEnvelope:
 
 def reverse_envelope(*, validbit: int, basebit: int, input_variance: float,
                      products: int = 1, paired: bool = False,
-                     reverse_rms: float | None = None) -> ReverseEnvelope:
+                     reverse_rms: float | None = None,
+                     input_bias: float = 0.0) -> ReverseEnvelope:
     """Conditional error budget for the 16-bit block implementation.
 
     Assume each primitive error is bounded by t times its normalized RMS
     plus one quantization unit except with probability 2 exp(-t^2/2).
-    Input variance must cover *all* error around the valid CLPX residues.
+    Input variance and the normalized deterministic input_bias must
+    cover all error around the valid CLPX residues.
     This assumption, including FFT error, is not proved by the variance
     estimator. No independence between events is used in the union bound.
     """
-    if validbit < 1 or validbit > 128 or basebit not in (2, 4) or products < 1:
-        raise ValueError("expected 1..128 output bits, 2/4-bit digits and positive products")
+    limit = default_params.SS2CLPXlvl2param.n if paired else 128
+    if validbit < 1 or validbit > limit or basebit not in (2, 4) or products < 1:
+        raise ValueError(f"expected 1..{limit} output bits, 2/4-bit digits and positive products")
+    if not math.isfinite(input_bias) or input_bias < 0:
+        raise ValueError("normalized input bias must be finite and nonnegative")
     if not math.isfinite(input_variance) or input_variance < 0:
         raise ValueError("input variance must be finite and nonnegative")
     P = default_params
@@ -1021,7 +1026,7 @@ def reverse_envelope(*, validbit: int, basebit: int, input_variance: float,
         r2 = primitive(address_variance(br2), qh)
         b1 = primitive(pbs_variance(br1), q1)
         b2 = primitive(_screen_pbs_variance(br2, reverse_rms), q2)
-        source = 0 if bias else math.sqrt(input_variance) / q2
+        source = input_bias if bias else math.sqrt(input_variance) / q2
         if paired:
             lut = 0.5 / q2 if bias else 0
             ramp = (source + 2 * (k20 + r2) + b2) / 10 + b2 + lut
@@ -1097,6 +1102,18 @@ def estimate_paired_product(
     Variance addition is heuristic, especially across shared ramp endpoints.
     """
     product, forward, packed = _forward_product(validbit, w, lanes, shared, forward_rms)
+    count, rounding, reverse, envelope = _paired_reverse(
+        2 * validbit, product.coefficient_variance, reverse_rms
+    )
+    return PairedProductEstimate(
+        product, count, forward, rounding, reverse,
+        _union_log2([forward, product.union_log2_failure, reverse]), envelope, packed,
+    )
+
+
+def _paired_reverse(bits, variance_in, reverse_rms, bias=0.0):
+    """Paired extraction, including an optional normalized source allowance."""
+    endpoints = (bits + 1) // 2
     P = default_params
     br1, br2 = P.lvlh1param, P.CLPX2TFHElvlh2param
     q1, q2, qh = br1.targetP.q, br2.targetP.q, br1.domainP.q
@@ -1106,19 +1123,19 @@ def estimate_paired_product(
     r1, r2 = (address_variance(br) / qh**2 for br in (br1, br2))
     u1 = pbs_variance(br1) / q1**2
     u2 = _screen_pbs_variance(br2, reverse_rms) / q2**2
-    vin = product.coefficient_variance / q2**2
+    vin = variance_in / q2**2
     vf = (vin + 2 * (k20 + r2) + u2) / 100 + u2
     # Use the worst endpoint pair (1^2 + 4^2), including for the first pair.
-    rounding = _failure_log2(1 / 40 - 2.5 / q2, 17 * vf + k20 + r2, validbit)
+    rounding = _failure_log2(1 / 40 - 2.5 / q2 - bias / 2,
+                             17 * vf + k20 + r2, endpoints)
     # Split the 1/100 digit-range budget between ramp error and output
     # amplitude excess. Reserve slack for the second table's quantization.
-    terms = [rounding, _failure_log2(0.009, vf, validbit),
-             _failure_log2(0.00099, u2, validbit)]
-    bits = 2 * validbit
+    terms = [rounding, _failure_log2(0.009 - bias / 10, vf, endpoints),
+             _failure_log2(0.00099, u2, endpoints)]
     blocks = (bits + 15) // 16
     for block in range(blocks):
         width = min(16, bits - 16 * block)
-        acc = (width // 2 + int(block > 0)) * u2
+        acc = ((width + 1) // 2 + int(block > 0)) * u2
         for j in range(1, width + 1):
             variance = 4**(20 - j) * acc + k21 + k1h + r1
             terms.append(_failure_log2(1 / 8, variance + (u1 if j > 1 else 0)))
@@ -1129,8 +1146,56 @@ def estimate_paired_product(
     terms.append(_failure_log2(1 / 8, u1, bits - blocks + 1))
     reverse = _union_log2(terms)
     envelope = reverse_envelope(validbit=bits, basebit=2, paired=True,
-                                reverse_rms=reverse_rms, input_variance=product.coefficient_variance)
-    return PairedProductEstimate(
-        product, 3 * validbit + bits + blocks - 1, forward, rounding, reverse,
-        _union_log2([forward, product.union_log2_failure, reverse]), envelope, packed,
+                                reverse_rms=reverse_rms, input_variance=variance_in,
+                                input_bias=bias)
+    return 3 * endpoints + bits + blocks - 1, rounding, reverse, envelope
+
+
+@dataclass(frozen=True)
+class CLPXDotProductEstimate:
+    output_bits: int
+    forward_pbs: int
+    reverse_pbs: int
+    coefficient_variance: float
+    forward_log2_failure: float
+    decoder_log2_failure: float
+    reverse_log2_failure: float
+    pipeline_log2_failure: float
+    envelope: ReverseEnvelope
+
+
+def estimate_clpx_dot_product(
+    *, terms: int, validbit: int = 64, w: int = 24, lanes: int = 8,
+    shared: bool = True, coherent: bool = True,
+    forward_rms: float | None = None, reverse_rms: float | None = None,
+) -> CLPXDotProductEstimate:
+    """One sum of unsigned products with deferred relinearization.
+
+    Assume fresh conversions for each operand. The coefficient RMS grows
+    linearly by default, or as sqrt(terms) for uncorrelated products.
+    Charge the paper's fixed decoder allowance once per term even with
+    one final relinearization. Also reserve this amount in the reverse
+    input. Both the scale and this allowance are modeling assumptions.
+    """
+    if type(terms) is not int or terms < 1:
+        raise ValueError("expected a positive integer term count")
+    if type(validbit) is not int or not 1 <= validbit <= 64:
+        raise ValueError("expected 1 to 64 operand bits")
+    product, forward, _ = _forward_product(validbit, w, lanes, shared, forward_rms)
+    bits = (terms * (2**validbit - 1)**2).bit_length()
+    ring = default_params.SS2CLPXlvl2param
+    if bits > ring.n:
+        raise ValueError("sum exceeds the ring dimension")
+    allowance = ring.q / 4 - paper_clpx_fixed_noise_threshold(P=ring)
+    if terms >= ring.q / (4 * allowance):
+        raise ValueError("fixed allowances exhaust the decoder radius")
+    scale = terms**2 if coherent else terms
+    variance = scale * product.coefficient_variance
+    fixed = terms * allowance
+    decoder = _failure_log2(ring.q / 4 - fixed, scale * product.digit_value_variance, bits)
+    forward = min(0.0, forward + math.log2(terms))
+    count, _, reverse, envelope = _paired_reverse(bits, variance, reverse_rms, fixed / ring.q)
+    return CLPXDotProductEstimate(
+        bits, 2 * validbit * terms, count, variance, forward, decoder, reverse,
+        _union_log2([forward, decoder, reverse]), envelope,
     )

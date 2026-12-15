@@ -11,6 +11,7 @@ from python.noiseestimation.clpx import (
     digit_radius,
     estimate_switched_product,
     estimate_paired_product,
+    estimate_clpx_dot_product,
     estimate_clpx_to_tlwes,
     estimate_clpx_multiplication_depth,
     estimate_tlwes_to_clpx,
@@ -146,6 +147,38 @@ class CLPXNoiseTest(unittest.TestCase):
                 estimate_paired_product(validbit=64, **({"w": 24} | options))
         with self.assertRaises(ValueError):
             estimate_tlwes_to_clpx(rotationP=params.lvlh1param)
+
+    def test_dot_product_width_and_counts(self):
+        for terms, width, count in [(1, 128, 327), (2, 129, 332),
+                                    (4, 130, 333), (8, 131, 337)]:
+            est = estimate_clpx_dot_product(terms=terms)
+            self.assertEqual(est.output_bits, width)
+            self.assertEqual(est.forward_pbs, 128 * terms)
+            self.assertEqual(est.reverse_pbs, count)
+            self.assertEqual(est.envelope.events,
+                             10 * ((width + 1) // 2) + 4 * (width + (width - 1) // 16))
+        # The three products of one-bit operands sum to at most three.
+        small = estimate_clpx_dot_product(terms=3, validbit=1)
+        self.assertEqual((small.output_bits, small.reverse_pbs), (2, 5))
+        for invalid in (0, -1, 1.5, True, 10**9):
+            with self.assertRaises(ValueError):
+                estimate_clpx_dot_product(terms=invalid)
+
+    def test_dot_product_scales(self):
+        cfg = dict(forward_rms=4.724422357e-9, reverse_rms=5.475076735e-9)
+        one = estimate_clpx_dot_product(terms=1, **cfg)
+        single = estimate_paired_product(validbit=64, lanes=8, w=24, shared=True, **cfg)
+        self.assertEqual(one.coefficient_variance, single.product.coefficient_variance)
+        self.assertEqual(one.decoder_log2_failure, single.product.union_log2_failure)
+        linear = estimate_clpx_dot_product(terms=8, **cfg)
+        independent = estimate_clpx_dot_product(terms=8, coherent=False, **cfg)
+        self.assertEqual(linear.coefficient_variance, 64 * one.coefficient_variance)
+        self.assertEqual(independent.coefficient_variance, 8 * one.coefficient_variance)
+        self.assertAlmostEqual(linear.forward_log2_failure, one.forward_log2_failure + 3)
+        self.assertAlmostEqual(linear.pipeline_log2_failure, -22.1671, places=4)
+        self.assertAlmostEqual(independent.pipeline_log2_failure, -113.9901, places=4)
+        self.assertLess(estimate_clpx_dot_product(terms=4, **cfg).pipeline_log2_failure, -64)
+        self.assertGreater(independent.envelope.conditional_log2_failure, -64)
 
     def test_paired_product(self):
         result = estimate_paired_product(validbit=64, w=24)
