@@ -20,9 +20,45 @@ from python.noiseestimation.clpx import (
     reverse_envelope,
 )
 from python.noiseestimation.params import clpx as params
+from python.noiseestimation.keyvariation import iks_rounding_variance, iksnoisecalc
 
 
 class CLPXNoiseTest(unittest.TestCase):
+    def test_switch_rounding_by_enumeration(self):
+        # Enumerate every mask, body and secret for one coefficient.
+        class Source:
+            q, n, k = 32, 1, 1
+
+        class Target:
+            pass
+
+        def residual(step):
+            return (np.arange(Source.q) + step // 2) % step - step // 2
+
+        for secret in ([0, 1], [-1, 0, 1]):
+            Source.expectation_key_coefficient = np.mean(secret)
+            Source.variance_key_coefficient = np.var(secret)
+            for Target.q in (8, 32, 64):
+                for precision in (1, 3, 5):
+                    mask = residual(Source.q >> precision)
+                    body = residual(max(1, Source.q // Target.q))
+                    error = (np.outer(secret, mask)[:, :, None] - body) * (
+                        Target.q / Source.q
+                    )
+                    self.assertAlmostEqual(
+                        iks_rounding_variance(Source, Target, precision),
+                        float(np.var(error)),
+                    )
+
+    def test_switch_row_allowance(self):
+        key = params.lvl2hparam
+        high, low = key.domainP, key.targetP
+        rounding = iks_rounding_variance(high, low, 15)
+        self.assertAlmostEqual(math.sqrt(rounding) / low.q, 0.00032552083333)
+        expected = rounding + high.n * high.k * key.t * low.α**2
+        self.assertEqual(iksnoisecalc(key), expected)
+        self.assertEqual(iksnoisecalc(low, high, key), expected)
+
     def test_paired_rounding_and_prefix(self):
         # Exhaust all 2N address positions, including ties and the negated half.
         n = params.CLPX2TFHElvlh2param.targetP.n
@@ -114,10 +150,10 @@ class CLPXNoiseTest(unittest.TestCase):
     def test_paired_product(self):
         result = estimate_paired_product(validbit=64, w=24)
         self.assertEqual(result.total_reverse_pbs, 327)
-        self.assertAlmostEqual(result.pipeline_log2_failure, -89.33618, places=4)
+        self.assertAlmostEqual(result.pipeline_log2_failure, -88.02618, places=4)
         self.assertEqual(result.envelope.events, 1180)
         self.assertEqual(result.envelope.limiting_decision, "rounding")
-        self.assertAlmostEqual(result.envelope.conditional_log2_failure, -4.1378, places=4)
+        self.assertAlmostEqual(result.envelope.conditional_log2_failure, -3.68946, places=4)
         self.assertGreater(estimate_paired_product(validbit=64, w=20).pipeline_log2_failure, -64)
         for bits, count in [(1, 5), (8, 40), (9, 46)]:
             self.assertEqual(estimate_paired_product(validbit=bits, w=24).total_reverse_pbs, count)
@@ -361,13 +397,13 @@ class CLPXNoiseTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 estimate_switched_product(validbit=64, w=w, basebit=p)
 
-    def test_envelope_matches_archived_single_block(self):
+    def test_envelope_recomputes_archived_single_block(self):
         # TFHEpp docs/clpx-reverse-fixed760-small-key-bound.json used
-        # a different input variance. Replay it before extending to 128 bits.
+        # the earlier rounding model. Reuse its input with corrected rounding.
         args = dict(validbit=16, basebit=2, input_variance=2**109.20114828158572)
         old = reverse_envelope(products=256, **args)
         self.assertEqual(old.events, 61952)
-        self.assertAlmostEqual(old.conditional_log2_failure, -43.47219158)
+        self.assertAlmostEqual(old.conditional_log2_failure, -41.04210828)
         self.assertAlmostEqual(
             old.conditional_log2_failure - reverse_envelope(**args).conditional_log2_failure,
             8,

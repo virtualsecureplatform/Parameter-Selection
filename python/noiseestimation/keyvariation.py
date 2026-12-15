@@ -110,16 +110,36 @@ def unrollbrnoisecalc(lowP,highP,m):
     res2 = (highP.q**2-highP.ℬ**(2*highP.l)) / (24 * highP.ℬ**(2*highP.l)) * (1. + highP.k * highP.n * (lowP.variance_key_coefficient + lowP.expectation_key_coefficient**2)) + highP.k * highP.n/8 * lowP.variance_key_coefficient  + 1 / 16. * (1. - highP.k * highP.n * lowP.expectation_key_coefficient)**2; # Last Part seems to be integer representation specific.
     return lowP.k * lowP.n/m * (res1+res2)
 
-def iksnoisecalc(lowP,highP=None,funcP=None):
+def iks_rounding_variance(highP, lowP, precision):
+    """Mask and body rounding in target units for power-of-two moduli.
+
+    Assume independent uniform discarded bits and independent secret
+    coefficients. TFHEpp rounds ties up. The mask residual (input minus
+    rounded) is uniform on [-M/2, M/2-1] in source units for M > 1.
+    The body is rounded separately when narrowing the torus.
+    """
+    scale = lowP.q / highP.q
+    step = max(1, highP.q // (1 << precision))
+    variance = (step**2 - 1) / 12
+    mean_square = 0.25 if step > 1 else 0.0
+    second = highP.variance_key_coefficient + highP.expectation_key_coefficient**2
+    mask = highP.k * highP.n * (
+        variance * second + mean_square * highP.variance_key_coefficient
+    )
+    body_step = max(1, highP.q // lowP.q)
+    body = (body_step**2 - 1) / 12
+    return (mask + body) * scale**2
+
+
+def iksnoisecalc(lowP, highP=None, funcP=None):
+    """Identity switch variance with a conservative allowance for all rows."""
     if highP is None:
         funcP = lowP
-        highP = lowP.domainP
-        lowP = lowP.targetP
-    # return 1/12*highP.k*highP.n*(2**(-2*(funcP.basebit*funcP.t)))+funcP.t*highP.k*highP.n*(lowP.α**2)
-    roundwidth = 2**(-funcP.basebit*funcP.t-1) * lowP.q
-    round_variance = (lowP.q**2-2**(funcP.basebit*funcP.t+1))/(12*2**(2*funcP.basebit*funcP.t+1))
-    round_expectation = -1./2
-    return highP.k*highP.n*((round_variance*highP.variance_key_coefficient+round_variance*highP.expectation_key_coefficient**2+round_expectation**2 * highP.variance_key_coefficient)+funcP.t*(lowP.α**2))
+        highP = funcP.domainP
+        lowP = funcP.targetP
+    rounding = iks_rounding_variance(highP, lowP, funcP.basebit * funcP.t)
+    return rounding + highP.k * highP.n * funcP.t * lowP.α**2
+
 
 def privksnoisecalc(lowP,highP=None,funcP=None):
     if highP is None:
