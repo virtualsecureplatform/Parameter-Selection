@@ -3,14 +3,20 @@
 import math
 import unittest
 
+import numpy as np
+
 from python.noiseestimation.clpx import (
     _failure_log2,
+    address_variance,
+    digit_radius,
+    estimate_switched_product,
     estimate_clpx_to_tlwes,
     estimate_clpx_multiplication_depth,
     estimate_tlwes_to_clpx,
     paper_clpx_fixed_noise_threshold,
     pbs_input_margin_log2,
     reverse_lvl2_pbs_variance,
+    reverse_envelope,
 )
 from python.noiseestimation.params import clpx as params
 
@@ -45,11 +51,16 @@ class CLPXNoiseTest(unittest.TestCase):
 
     def test_delta_b_approximation_variance(self):
         estimate = self.switch_estimate(20)
-        self.assertEqual(math.log2(estimate.approximation_variance), 88.0)
+        self.assertEqual(math.log2(estimate.approximation_variance), 86.0)
 
     def test_paper_w_transition(self):
         self.assertEqual(self.multiplication_estimate(16).steps[1].status, "FAIL")
-        self.assertEqual(self.multiplication_estimate(20).steps[1].status, "OK")
+        # The per-position tail passes at 20 bits but the union over
+        # 256 positions fails. Raising w to 24 clears both screens.
+        step = self.multiplication_estimate(20).steps[1]
+        self.assertEqual(step.status, "FAIL")
+        self.assertAlmostEqual(step.union_log2_failure, step.log2_failure + 8)
+        self.assertEqual(self.multiplication_estimate(24).steps[1].status, "OK")
         self.assertLess(
             self.multiplication_estimate(20).steps[1].log2_failure, -64.0
         )
@@ -107,7 +118,11 @@ class CLPXNoiseTest(unittest.TestCase):
         )
         original_log_failure = original_mult.steps[1].log2_failure
         self.assertLess(optimized_log_failure, -64.0)
-        self.assertLess(abs(optimized_log_failure - original_log_failure), 0.2)
+        self.assertLess(original_log_failure, -64.0)
+        # Check the separately computed log tails for the updated scale.
+        self.assertAlmostEqual(optimized_log_failure, -67.33679, places=4)
+        self.assertAlmostEqual(abs(optimized_log_failure - original_log_failure),
+                               0.353864, places=4)
 
     def test_many_lut_uses_semantic_input_interval(self):
         estimate = self.switch_estimate(20)
@@ -117,7 +132,13 @@ class CLPXNoiseTest(unittest.TestCase):
             num_out=4,
             input_plain_modulus=params.lvl1param.plain_modulus,
         )
-        self.assertGreater(margin, 12.0)
+        self.assertAlmostEqual(
+            address_variance(params.SS2CLPXlvlh2param, 4),
+            16 * address_variance(params.SS2CLPXlvlh2param),
+        )
+        self.assertAlmostEqual(margin, math.log2(
+            (2**29)**2 / (estimate.iks_variance + 191 * (2**22)**2 / 12)
+        ))
 
     def test_failure_probability_stays_in_log_domain(self):
         log_probability = _failure_log2(1.0, 1e-6)
@@ -159,15 +180,111 @@ class CLPXNoiseTest(unittest.TestCase):
         self.assertGreater(current.semantic_log2_failure, -128.0)
         self.assertLess(current_tuned.semantic_log2_failure, -128.0)
 
-        self.assertLess(base4_default.homdecomp_margin_bits, 3.0)
-        self.assertGreater(base4_tuned.homdecomp_margin_bits, 7.0)
-        self.assertGreater(base4_tuned.final_extraction_margin_bits, 8.0)
-        self.assertGreater(base4_tuned.carry_margin_bits, 8.0)
-        self.assertLess(base4_tuned.semantic_log2_failure, -128.0)
+        # Tuning the lvl2 gadget alone cannot fix the lvl1 decisions.
+        for option in (base4_default, base4_tuned):
+            self.assertAlmostEqual(option.homdecomp_margin_bits, 5.3182, places=4)
+            self.assertAlmostEqual(option.final_extraction_margin_bits, 5.3182, places=4)
+            self.assertAlmostEqual(option.carry_margin_bits, 6.2196, places=4)
+            self.assertGreater(option.semantic_log2_failure, -64.0)
         self.assertLess(
             base4_tuned.pbs02_variance,
             base4_default.pbs02_variance / (2**5),
         )
+
+    def test_decoder_half_step(self):
+        P = params.SS2CLPXlvl2param
+        self.assertEqual((params.lvl2hparam.t, params.lvl2hparam.basebit), (3, 5))
+        self.assertLess(paper_clpx_fixed_noise_threshold(P=P), P.q / 4)
+        self.assertGreater(paper_clpx_fixed_noise_threshold(P=P), 0.249 * P.q)
+
+    def test_ramp_propagates_input_error(self):
+        kwargs = dict(validbit=128, bkP02=params.CLPX2TFHElvlh2param)
+        small = estimate_clpx_to_tlwes(input_variance=0, **kwargs)
+        large = estimate_clpx_to_tlwes(input_variance=2**116, **kwargs)
+        # In normalized units the two neighboring slopes are 1/8 and -2/8.
+        def variance(est):
+            return 2**(-est.rounded_digit_margin_bits) / 32**2
+        self.assertAlmostEqual(variance(large) - variance(small),
+                               5 * 2**(-12) / 64, places=14)
+        self.assertEqual(small.homdecomp_margin_bits, large.homdecomp_margin_bits)
+
+    def test_all_payloads_and_signed_carries(self):
+        # Exact binary fractions. Replay the C++ table signs independently
+        # for every low 16-bit residue and all seven possible carries.
+        for p in (2, 4):
+            H = 1 << p
+            values = np.arange(-3 * 65536, 4 * 65536, dtype=np.int64)
+            signs = []
+            output = np.zeros_like(values)
+            digit_count = 1 + 20 // p
+            for j in range(digit_count):
+                phase = (values + 0.25) / H**j
+                if j:
+                    phase = phase + signs[-1] / (4 * H) - 1 / (2 * H)
+                centered = phase + 1 / (2 * H)
+                sign = np.where(centered % 1 < 0.5, 1, -1)
+                signs.append(sign)
+                radius = np.abs(centered - np.rint(2 * centered) / 2)
+                self.assertGreaterEqual(radius.min(), digit_radius(j, p))
+                if 1 <= j <= 16 // p:
+                    for k in range(p):
+                        shift = 1 << (p - k - 1)
+                        x = centered * shift
+                        distance = np.abs(x - np.rint(2 * x) / 2)
+                        self.assertGreaterEqual(distance.min(), digit_radius(j, p) * shift)
+                        output |= ((x % 1 >= 0.5).astype(np.int64) << ((j-1)*p+k))
+                if j == 1 + 16 // p:
+                    low = centered
+            np.testing.assert_array_equal(output, values % 65536)
+            if p == 4:
+                interval = np.floor((low % 0.5) * 16)
+                carry = signs[-1] * np.minimum(interval, 8 - interval)
+            else:
+                shifted = np.where((2 * low) % 1 < 0.5, 1, -1)
+                carry = 2 * signs[-1] - 0.5 - signs[-2] - 0.5 * shifted
+            np.testing.assert_array_equal(carry, values // 65536)
+
+    def test_full_width_pipeline(self):
+        old = estimate_switched_product(validbit=64, w=20, basebit=4)
+        narrow = estimate_switched_product(validbit=64, w=20, basebit=2)
+        tuned = estimate_switched_product(validbit=64, w=24, basebit=2)
+        self.assertGreater(old.pipeline_log2_failure, -64)
+        self.assertGreater(narrow.pipeline_log2_failure, -64)
+        self.assertLess(tuned.pipeline_log2_failure, -64)
+        self.assertEqual(tuned.reverse.input_variance, tuned.product.coefficient_variance)
+        self.assertEqual(tuned.reverse.total_pbs_count, 613)
+        self.assertAlmostEqual(tuned.product.union_log2_failure,
+                               tuned.product.log2_failure + 7)
+        self.assertAlmostEqual(tuned.reverse.log2_failure,
+                               _failure_log2(2**29, tuned.reverse.output_variance, 128))
+        for w, p in ((0, 2), (19, 2), (20, 3)):
+            with self.assertRaises(ValueError):
+                estimate_switched_product(validbit=64, w=w, basebit=p)
+
+    def test_envelope_matches_archived_single_block(self):
+        # TFHEpp docs/clpx-reverse-fixed760-small-key-bound.json used
+        # a different input variance. Replay it before extending to 128 bits.
+        args = dict(validbit=16, basebit=2, input_variance=2**109.20114828158572)
+        old = reverse_envelope(products=256, **args)
+        self.assertEqual(old.events, 61952)
+        self.assertAlmostEqual(old.conditional_log2_failure, -43.47219158)
+        self.assertAlmostEqual(
+            old.conditional_log2_failure - reverse_envelope(**args).conditional_log2_failure,
+            8,
+        )
+
+    def test_envelope_counts_carry_primitives(self):
+        for p, extra in ((2, 8), (4, 3)):
+            args = dict(basebit=p, input_variance=0)
+            one = reverse_envelope(validbit=16, **args)
+            eight = reverse_envelope(validbit=128, **args)
+            # One key switch per carry digit and one address/output
+            # pair per transfer PBS at each of the seven boundaries.
+            self.assertEqual(eight.events, 8 * one.events + 7 * extra)
+            self.assertLessEqual(eight.cutoff, one.cutoff)
+        for invalid in (float("nan"), float("inf"), -1):
+            with self.assertRaises(ValueError):
+                reverse_envelope(validbit=128, basebit=2, input_variance=invalid)
 
     def test_reverse_lvl2_candidate_keeps_four_gadget_rows(self):
         self.assertEqual(params.CLPX2TFHElvl2param.l, params.lvl2param.l)

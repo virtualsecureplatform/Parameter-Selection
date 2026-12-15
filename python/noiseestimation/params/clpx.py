@@ -122,8 +122,8 @@ class lvl22param:
 
 
 class lvl2hparam:
-    t = 7
-    basebit = 2
+    t = 3
+    basebit = 5
     domainP = lvl2param
     targetP = lvlhalfparam
 

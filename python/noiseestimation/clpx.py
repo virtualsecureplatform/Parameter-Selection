@@ -2,10 +2,10 @@
 """Noise estimates for TFHEpp's CLPX scheme-switching helpers.
 
 The estimates compose the existing TFHE noise formulas in keyvariation.py along
-the operation sequences implemented in TFHEpp/include/bfv-clpx.hpp.  They are
-screening estimates: programmable bootstrapping is treated as refreshing the
-output encryption noise, while the largest internal PBS-input variance is
-reported separately because it is the main semantic-correctness risk.
+the operation sequences implemented in TFHEpp/include/clpx/bfv-clpx.hpp.
+These Gaussian screens assume additive independent errors. The ramp pair
+propagates address error modulo 1/16. Subsequent discrete tables refresh
+noise conditional on correct decisions. No FFT error certificate is implied.
 """
 
 from __future__ import annotations
@@ -84,6 +84,7 @@ class CLPXMultiplicationStep:
     margin_bits: float
     log2_failure: float
     status: str
+    union_log2_failure: float | None = None
 
 
 @dataclass(frozen=True)
@@ -177,23 +178,17 @@ def pbs_input_margin_log2(
     num_out: int = 1,
     input_plain_modulus: int | None = None,
 ) -> float:
-    """Variance-bit margin to the nearest semantic PBS decision boundary.
-
-    ``num_out`` is retained for API compatibility, but ManyLUT's coefficient
-    layout does not shrink the input message interval.  The previous model
-    compared TLWE noise with one modulus-switch rounding bin; ordinary TFHE
-    PBS noise is not required to fit inside such a bin.
-    """
-    if input_variance <= 0:
-        return float("inf")
-    del num_out
+    """Variance-bit margin including ManyLUT address quantization."""
+    input_variance += address_variance(brP, num_out)
     plain_modulus = int(
         brP.domainP.plain_modulus
         if input_plain_modulus is None
         else input_plain_modulus
     )
-    half_interval = float(brP.domainP.q) / (2.0 * plain_modulus)
-    return 2.0 * math.log2(half_interval) - math.log2(input_variance)
+    # The forward switch uses signed Boolean phases +/-1/8. Its
+    # nearest sign boundary is at zero, a full 1/8 away.
+    distance = float(brP.domainP.q) / plain_modulus
+    return 2.0 * math.log2(distance) - math.log2(input_variance)
 
 
 def decision_margin_log2(threshold: float, variance: float) -> float:
@@ -225,6 +220,40 @@ def identity_key_switch_variance(ksP, input_variance: float = 0.0) -> float:
 
 def pbs_variance(brP) -> float:
     return float(brnoisecalc(brP))
+
+
+def address_variance(brP, num_out: int = 1) -> float:
+    """BRModSwitch variance in input-modulus units for TFHEpp binary keys.
+
+    Subtracting half the mask rounding residual centers the binary secret.
+    The body contributes one more independent rounding error. ManyLUT
+    rounds to a multiple of the next power of two at least as large as the lane count.
+    """
+    if num_out < 1:
+        raise ValueError("num_out must be positive")
+    low = brP.domainP
+    lanes = 1 << (num_out - 1).bit_length()
+    step = low.q * lanes / (2 * brP.targetP.n)
+    second = low.variance_key_coefficient + (low.expectation_key_coefficient - 0.5)**2
+    return (1 + low.n * low.k * second) * step**2 / 12
+
+
+def digit_radius(digit: int, basebit: int) -> float:
+    """Minimum normalized distance before a HomDecomp sign lookup.
+
+    The block encodes (Z+1/4)/2^(block+4). The first subtraction cancels
+    the guard exactly. Later subtractions remove 1/4 or 3/4 of a digit
+    according to the preceding half, leaving at most a quarter-digit
+    deviation. The guard supplies the extra 1/(4 H^digit) of slack.
+    """
+    if digit < 0 or basebit not in (2, 4):
+        raise ValueError("expected a nonnegative index and two- or four-bit digits")
+    H = 1 << basebit
+    if digit == 0:
+        return 0.25 - 0.5 / H
+    if digit == 1:
+        return 0.5 / H
+    return 0.25 / H + 0.25 / H**digit
 
 
 def reverse_lvl2_pbs_variance(
@@ -369,13 +398,11 @@ def estimate_tlwes_to_clpx(
                         term_counts[out_index] += 1
 
     max_temp = max(temp_vars) if temp_vars else 0.0
-    # Nagai et al., T2CPVar (Eq. 43 in the checked-in draft): approximating
-    # Delta_b to w bits contributes q^2 / 2^(2w) before annihilate packing.
-    # This term is what creates the observed correctness transition around
-    # w=16--20; omitting it incorrectly makes very small w look preferable.
-    approximation_var = math.ldexp(
-        1.0, 2 * (target_bits - truncation_bits)
-    )
+    # TFHEpp uses Q=q/2 for the binary CLPX encoder. The omitted
+    # geometric tail is at most Q*2^-w. Treat its square as a variance
+    # proxy, consistently with the paper's multiplication model.
+    scale = bkP.targetP.q / 2 if bkP.targetP.plain_modulus == 2 else bkP.targetP.q
+    approximation_var = math.ldexp(scale**2, -2 * truncation_bits)
     packed_var = float(
         annihilatecalc(bkP.targetP, max_temp + approximation_var)
     )
@@ -420,8 +447,8 @@ def estimate_clpx_to_tlwes(
         raise ValueError("carry_mode must be 'legacy' or 'single'")
     if carry_mode == "legacy" and basebit != 2:
         raise ValueError("the legacy two-digit carry is modeled only for basebit=2")
-    if carry_mode == "single" and basebit < 4:
-        raise ValueError("the single-PBS carry requires basebit >= 4")
+    if carry_mode == "single" and basebit != 4:
+        raise ValueError("the single-PBS carry requires basebit = 4")
     implementation_block_size = (numdigit - 1) * basebit
     if batch_size is None:
         batch_size = implementation_block_size
@@ -433,7 +460,6 @@ def estimate_clpx_to_tlwes(
     input_var = float(iksP20.domainP.σ if input_variance is None else input_variance)
     pbs02_var = pbs_variance(bkP02)
     pbs01_var = pbs_variance(bkP01)
-    max_internal_input = 0.0
     max_final_input = 0.0
     max_sum_var = 0.0
     rounded_margin = float("inf")
@@ -447,30 +473,30 @@ def estimate_clpx_to_tlwes(
     carry_pbs_count = 0
 
     remaining = validbit
-    global_index = 0
     epoch_count = (validbit + batch_size - 1) // batch_size
     sumpra_var = 0.0
     previous_scaled_var = 0.0
+    addr2 = address_variance(bkP02)
+    addr1 = address_variance(bkP01)
+    low_q = iksP10.targetP.q
+
+    # The same input variance applies to each coefficient. The first
+    # ramp has unit slope up to sign, the second divides by eight.
+    first = identity_key_switch_variance(iksP20, input_var) + addr2
+    fid_stage1 = pbs02_var + scale_variance_between(
+        first, bkP02.domainP, bkP02.targetP
+    )
+    second = identity_key_switch_variance(iksP20, fid_stage1) + addr2
+    fid_stage2 = pbs02_var + scale_variance_between(
+        second, bkP02.domainP, bkP02.targetP
+    ) / 64.0
+    max_internal_input = max(first, second)
 
     for epoch in range(epoch_count):
         current_batch = min(batch_size, remaining)
         for _ in range(current_batch):
-            # Fid_1 refreshes the extracted coefficient. Fid_2 refreshes its
-            # scaled representative before x-b is formed. The current Fid_2
-            # ciphertext is shifted once, whereas the previous coefficient is
-            # used without a shift.
-            temp = identity_key_switch_variance(iksP20, input_var)
-            max_internal_input = max(max_internal_input, temp)
-
-            fid_stage1 = pbs02_var
-            temp = identity_key_switch_variance(iksP20, fid_stage1)
-            max_internal_input = max(max_internal_input, temp)
-
-            fid_stage2 = pbs02_var
-            x_minus_b = shift_variance(fid_stage2, 1)
-            if global_index > 0:
-                x_minus_b += previous_scaled_var
-            rounded_input = identity_key_switch_variance(iksP20, x_minus_b)
+            x_minus_b = previous_scaled_var + 4.0 * fid_stage2
+            rounded_input = identity_key_switch_variance(iksP20, x_minus_b) + addr2
             max_internal_input = max(max_internal_input, rounded_input)
             rounded_threshold = float(iksP20.targetP.q) / 32.0
             rounded_margin = min(
@@ -482,7 +508,6 @@ def estimate_clpx_to_tlwes(
             # three-PBS chain with one refreshed lvl2 ciphertext.
             sumpra_var += pbs02_var
             previous_scaled_var = fid_stage2
-            global_index += 1
             fid_round_pbs_count += 3
 
         carry_digits = 2 if carry_mode == "legacy" else 1
@@ -498,14 +523,12 @@ def estimate_clpx_to_tlwes(
         )
         homdecomp_pbs_count += hom_numdigit - 1
         max_sum_var = max(max_sum_var, max(hom.sums))
-        max_internal_input = max(max_internal_input, hom.max_sub_pbs_input_variance)
-        hom_threshold = float(bkP01.domainP.q) / (1 << (basebit + 1))
-        hom_margin = min(
-            hom_margin,
-            decision_margin_log2(
-                hom_threshold, hom.max_sub_pbs_input_variance
-            ),
-        )
+        for digit, variance in enumerate(hom.sums[:-1]):
+            value = identity_key_switch_variance(iksP10, variance) + addr1
+            max_internal_input = max(max_internal_input, value)
+            hom_margin = min(hom_margin, decision_margin_log2(
+                low_q * digit_radius(digit, basebit), value
+            ))
 
         for digit in range(1, numdigit):
             temp = identity_key_switch_variance(iksP10, hom.sums[digit])
@@ -518,10 +541,9 @@ def estimate_clpx_to_tlwes(
 
             for k in range(active_bits):
                 shift = basebit - k - 1
-                final_input = shift_variance(temp, shift)
-                threshold = float(iksP10.targetP.q) / (
-                    1 << (basebit + 1 - shift)
-                )
+                # Address rounding happens after the bit shift.
+                final_input = shift_variance(temp, shift) + addr1
+                threshold = low_q * digit_radius(digit, basebit) * (1 << shift)
                 max_final_input = max(max_final_input, final_input)
                 final_margin = min(
                     final_margin,
@@ -537,28 +559,27 @@ def estimate_clpx_to_tlwes(
                     identity_key_switch_variance(iksP10, hom.sums[numdigit + i])
                     for i in range(2)
                 ]
-                shifted_carry = shift_variance(carry_inputs[0], 1)
-                max_internal_input = max(
-                    max_internal_input, *carry_inputs, shifted_carry
+                carry_checks = (
+                    (numdigit, 1, carry_inputs[0]),
+                    (numdigit + 1, 1, carry_inputs[1]),
+                    (numdigit, 2, 4 * carry_inputs[0]),
                 )
-                unshifted_threshold = float(iksP10.targetP.q) / 8.0
-                shifted_threshold = float(iksP10.targetP.q) / 4.0
-                carry_margin = min(
-                    carry_margin,
-                    *(decision_margin_log2(unshifted_threshold, variance)
-                      for variance in carry_inputs),
-                    decision_margin_log2(shifted_threshold, shifted_carry),
-                )
+                for digit, factor, variance in carry_checks:
+                    carry_input = variance + addr2
+                    max_internal_input = max(max_internal_input, carry_input)
+                    threshold = low_q * digit_radius(digit, basebit) * factor
+                    carry_margin = min(carry_margin, decision_margin_log2(
+                        threshold, carry_input
+                    ))
                 sumpra_var = 3.0 * pbs02_var
                 carry_pbs_count += 3
             else:
                 carry_input = identity_key_switch_variance(
                     iksP10, hom.sums[numdigit]
                 )
+                carry_input += addr2
                 max_internal_input = max(max_internal_input, carry_input)
-                carry_threshold = float(iksP10.targetP.q) / (
-                    1 << (basebit + 1)
-                )
+                carry_threshold = low_q * digit_radius(numdigit, basebit)
                 carry_margin = min(
                     carry_margin,
                     decision_margin_log2(carry_threshold, carry_input),
@@ -567,7 +588,9 @@ def estimate_clpx_to_tlwes(
                 carry_pbs_count += 1
 
     output_var = max(output_vars) if output_vars else 0.0
-    log2_fail = tlwe_failure_log2(bkP01.targetP, output_var, count=len(output_vars))
+    # clpx/bfv-clpx.hpp emits signed Boolean phases +/-1/8. The
+    # generic integer TLWE decoder has a different half-step.
+    log2_fail = _failure_log2(bkP01.targetP.q / 8, output_var, count=len(output_vars))
     total_pbs_count = (
         fid_round_pbs_count
         + homdecomp_pbs_count
@@ -654,7 +677,7 @@ def paper_clpx_multiplication_variance(
     *,
     P=default_params.SS2CLPXlvl2param,
 ) -> float:
-    """Equation (44) from Nagai et al. for CLPX multiplication noise."""
+    """Nagai et al. coefficient variance for CLPX multiplication."""
     b = float(P.plain_modulus)
     common = 6.0 * P.n + math.sqrt(3.0 * P.n)
     lhs_factor = ((b + 1.0) * lhs_nonzero_terms + common) ** 2
@@ -670,7 +693,7 @@ def paper_clpx_fixed_noise_threshold(
     P=default_params.SS2CLPXlvl2param,
     relinearization_base: int | None = None,
 ) -> float:
-    """Equations (45)-(47) from Nagai et al.
+    """Fixed noise allowances for the TFHEpp signed decoder.
 
     The paper's ``w_rlin`` is the integer base used to decompose the
     relinearized polynomial, not the unrelated Delta_b truncation width ``w``.
@@ -692,7 +715,9 @@ def paper_clpx_fixed_noise_threshold(
         * P.l
         * w_rlin
     )
-    return P.q / 2.0 - a1 - a2
+    # clpxSymIntDecrypt divides (X-b)*phase by q/2 and rounds to
+    # the nearest integer. In raw torus units the half-step is q/4.
+    return P.q / 4.0 - a1 - a2
 
 
 def estimate_clpx_multiplication_depth(
@@ -712,6 +737,8 @@ def estimate_clpx_multiplication_depth(
     d: float = 6.0,
     model: str = "tfhepp",
 ) -> CLPXMultiplicationEstimate:
+    if validbit <= 0:
+        raise ValueError("validbit must be positive")
     if max_multiplications < 0:
         raise ValueError("max_multiplications must be non-negative")
     if chain not in {"fresh", "square"}:
@@ -761,7 +788,12 @@ def estimate_clpx_multiplication_depth(
                 if threshold > 0
                 else 0.0
             )
-            status = "OK" if log2_fail <= -64.0 else "FAIL"
+            # For one switched multiplication this counts 2*validbit
+            # output positions. It excludes forward and reverse errors.
+            union_fail = _failure_log2(
+                threshold, output_variance, count=current_nonzero_terms
+            )
+            status = "OK" if union_fail <= -64.0 else "FAIL"
             if status == "OK":
                 supported = count
             steps.append(
@@ -772,6 +804,7 @@ def estimate_clpx_multiplication_depth(
                     margin_bits=margin,
                     log2_failure=log2_fail,
                     status=status,
+                    union_log2_failure=union_fail,
                 )
             )
             if count == max_multiplications:
@@ -851,3 +884,134 @@ def estimate_clpx_multiplication_depth(
         steps=steps,
         supported_multiplications=supported,
     )
+
+@dataclass(frozen=True)
+class SwitchedProductEstimate:
+    product: CLPXMultiplicationStep
+    reverse: CLPX2TLWESEstimate
+    forward_log2_failure: float
+    pipeline_log2_failure: float
+
+
+def estimate_switched_product(*, validbit: int, w: int, basebit: int) -> SwitchedProductEstimate:
+    """One full-width TFHEpp product, with four forward lanes and one PBS/bit.
+
+    Gaussian screening only. The same product noise enters both the
+    multiplication and reverse decisions. A union sum can overcount
+    these events and needs no independence between the decisions.
+    """
+    if validbit < 1 or validbit > 64:
+        raise ValueError("expected 1 to 64 operand bits")
+    if w < 4 or w > 60 or w % 4:
+        raise ValueError("w must be a multiple of four from 4 through 60")
+    if basebit not in (2, 4):
+        raise ValueError("TFHEpp supports two- or four-bit digits")
+    P = default_params
+    forward = dict(
+        validbit=validbit, w=w, num_multi=4, shift=w // 4 - 1,
+        iksP=P.lvl1hparam, bkP=P.SS2CLPXlvlh2param, sskP=P.SS2CLPXlvl22param,
+    )
+    packed = estimate_tlwes_to_clpx(**forward)
+    margin = pbs_input_margin_log2(
+        P.SS2CLPXlvlh2param, packed.iks_variance, num_out=4,
+        input_plain_modulus=P.lvl1param.plain_modulus,
+    )
+    forward_fail = _margin_failure_log2(margin, 2 * validbit)
+    product = estimate_clpx_multiplication_depth(
+        initial_coefficient_variance=packed.packed_variance,
+        max_multiplications=1, P=P.SS2CLPXlvl2param, model="paper", **forward,
+    ).steps[1]
+    reverse = estimate_clpx_to_tlwes(
+        validbit=2 * validbit, numdigit=1 + 16 // basebit, basebit=basebit,
+        carry_mode="single" if basebit == 4 else "legacy",
+        bkP02=P.CLPX2TFHElvlh2param, input_variance=product.coefficient_variance,
+    )
+    total = _union_log2([
+        forward_fail, product.union_log2_failure,
+        reverse.semantic_log2_failure, reverse.log2_failure,
+    ])
+    return SwitchedProductEstimate(product, reverse, forward_fail, total)
+
+
+@dataclass(frozen=True)
+class ReverseEnvelope:
+    events: int
+    cutoff: float
+    limiting_decision: str
+    conditional_log2_failure: float
+
+
+def reverse_envelope(*, validbit: int, basebit: int, input_variance: float,
+                     products: int = 1) -> ReverseEnvelope:
+    """Conditional error budget for the 16-bit block implementation.
+
+    Assume each primitive error is bounded by t times its normalized RMS
+    plus one quantization unit except with probability 2 exp(-t^2/2).
+    Input variance must cover *all* error around the valid CLPX residues.
+    This assumption, including FFT error, is not proved by the variance
+    estimator. No independence between events is used in the union bound.
+    """
+    if validbit < 1 or validbit > 128 or basebit not in (2, 4) or products < 1:
+        raise ValueError("expected 1..128 output bits, 2/4-bit digits and positive products")
+    if not math.isfinite(input_variance) or input_variance < 0:
+        raise ValueError("input variance must be finite and nonnegative")
+    P = default_params
+    br1, br2 = P.lvlh1param, P.CLPX2TFHElvlh2param
+    q1, q2 = br1.targetP.q, br2.targetP.q
+    qh = br1.domainP.q
+    data, carry = 16 // basebit, 4 // basebit
+    digits = 1 + data + carry
+    blocks = (validbit + 15) // 16
+    transfers = 3 if basebit == 2 else 1
+    # Count all executed primitives, including unused high digits.
+    lvl2 = 3 * validbit + transfers * (blocks - 1)
+    lvl1 = (digits - 1) * blocks + validbit
+    events = products * (
+        validbit + 3 * validbit + 2 * lvl2 + 2 * lvl1
+        + digits * blocks + (digits + data) * blocks + carry * (blocks - 1)
+    )
+
+    # Each constraint is affine in t. Evaluate slope and bias independently.
+    def constraints(bias):
+        def primitive(variance, modulus):
+            return (1 if bias else math.sqrt(variance)) / modulus
+
+        k20 = primitive(iksnoisecalc(P.lvl2hparam), qh)
+        k21 = primitive(iksnoisecalc(P.lvl21param), q1)
+        k1h = primitive(iksnoisecalc(P.lvl1hparam), qh)
+        r1 = primitive(address_variance(br1), qh)
+        r2 = primitive(address_variance(br2), qh)
+        b1 = primitive(pbs_variance(br1), q1)
+        b2 = primitive(pbs_variance(br2), q2)
+        source = 0 if bias else math.sqrt(input_variance) / q2
+        ramp = (source + 2 * (k20 + r2) + b2) / 8 + b2
+        yield "digit range", 3 * (ramp + b2), 1 / 32
+        yield "rounding", (2 if validbit == 1 else 3) * ramp + k20 + r2, 1 / 32
+        yield "decryption", b1, 1 / 8
+        for block in range(blocks):
+            width = min(16, validbit - 16 * block)
+            accum = (width + (transfers if block else 0)) * b2
+            for j in range(digits):
+                shift = basebit * (digits - j - 1)
+                error = (1 << shift) * accum + k21 + (b1 if j else 0) + k1h
+                radius = digit_radius(j, basebit)
+                if j < digits - 1:
+                    yield "decomposition", error + r1, radius
+                if 1 <= j <= data:
+                    for k in range(min(basebit, width - (j - 1) * basebit)):
+                        factor = 1 << (basebit - k - 1)
+                        yield "extraction", factor * error + r1, factor * radius
+                if block < blocks - 1 and j > data:
+                    yield "carry", error + r2, radius
+                    if basebit == 2 and j == data + 1:
+                        yield "shifted carry", 2 * error + r2, 2 * radius
+
+    limits = (
+        ((radius - offset) / scale, name)
+        for (name, scale, radius), (_, offset, _) in
+        zip(constraints(False), constraints(True), strict=True)
+    )
+    maximum, limiting = min(limits)
+    cutoff = 0.99 * max(0.0, maximum)
+    log_failure = min(0.0, math.log2(2 * events) - cutoff**2 / (2 * math.log(2)))
+    return ReverseEnvelope(events, cutoff, limiting, log_failure)

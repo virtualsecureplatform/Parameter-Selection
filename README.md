@@ -582,71 +582,38 @@ hybrid-RNS result; a `BELOW TARGET` result means that the selected DD schedule
 does not reproduce that precision, not that DD intrinsically needs a larger
 ring or that the paper's RNS measurement is wrong.
 
-**CLPX scheme-switch noise estimation** can be run with normal Python when
-SciPy is installed:
+**CLPX scheme-switch noise estimation** runs with Python, NumPy and SciPy.
+Use the following commands from the repository root.
 
 ```bash
-python3 python/CLPXnoise.py
-python3 python/CLPXnoise.py --direction tlwes-to-clpx --paper-ss2clpx --validbit 8
-python3 python/CLPXnoise.py --direction clpx-to-tlwes --validbit 16 --numdigit 9 --basebit 2
-python3 python/CLPXnoise.py --compare-reverse-options --validbit 128
-python3 python/CLPXnoise.py --direction switched-multiplication --paper-ss2clpx --validbit 8 --max-mults 8 --mult-chain square
-python3 python/CLPXnoise.py --direction all --validbit 8 --max-mults 16
+python3 -m unittest python.test_clpx_noise
+python3 python/CLPXnoise.py --direction pipeline --validbit 64 --w 24
+python3 python/CLPXnoise.py --direction pipeline --validbit 64 --w 20 --numdigit 5 --basebit 4 --carry-mode single
+python3 python/CLPXnoise.py --compare-reverse-options --validbit 128 --input-log2-var 112.26
+python3 python/CLPXnoise.py --direction switched-multiplication --paper-ss2clpx --validbit 64 --w 24 --shiftnum 6 --max-mults 1
 ```
 
-`CLPXnoise.py` follows the TFHEpp operation sequence in
-`../TFHEpp/include/clpx/bfv-clpx.hpp` for `TLWES2CLPXIKS` and
-`CLPX2TLWESIKSanybit`.  It composes the existing TFHE bootstrapping,
-identity-key-switching, and annihilate-packing formulas from
-`python/noiseestimation/keyvariation.py`.  The default CLPX preset in
-`python/noiseestimation/params/clpx.py` mirrors the local TFHEpp default
-`include/params/128bit.hpp` CLPX test path.  Programmable bootstrapping is
-modeled as refreshing the output encryption noise; the script also reports the
-largest internal PBS-input variance and a semantic interval margin, because
-CLPX digit extraction can fail semantically even when the final refreshed TLWE
-noise is small.
+The pipeline mode models both operands, one multiplication and the full
+double-width reverse switch. It uses four ManyLUT outputs, `shiftnum=w/4`,
+the three-row forward and four-row reverse gadgets, and three five-bit
+lvl2-to-half key-switch levels. The default two-bit reverse digit layout
+uses 613 PBS calls for 128 bits. The four-bit alternative uses 559.
 
-For TFHE-to-CLPX, the estimator also includes the paper's
-`q^2 / 2^(2w)` variance contribution from the finite-width approximation of
-`Delta_b`.  Failure probabilities are evaluated in the log domain so results
-below floating-point `erfc` range remain finite.  The reported PBS input margin
-uses the source TLWE message interval; it is not a requirement that input noise
-fit within one modulus-switch rounding bin.
+The binary encoder uses Q=q/2 in raw torus units. The truncation proxy is
+(Q/2^w)^2, and the signed decoder half-step is Q/2 before fixed allowances.
+The Gaussian screen propagates input, key-switch, address and PBS errors
+through both ramps. It checks the biased HomDecomp, extraction and carry
+intervals and finally the signed Boolean outputs. Its variance additions
+assume uncorrelated errors. The multiplication-only command reports both
+the single-position tail and the union over positions. Its status uses
+the latter and excludes switching failures.
 
-The paper model also keeps the two meanings of `w` separate: `Delta_b`'s
-truncation width is a scheme-switch argument, whereas relinearization uses the
-TFHEpp gadget base (`P.B`) and level count (`P.l`).  Margins for the reverse
-path use their operation-specific decision intervals: `1/32` for rounded
-radix-2 digits, half a decomposition bin for HomDecomp and final bit
-extraction, and the corresponding carry-LUT interval.
-
-`--compare-reverse-options` compares the implemented 16-bit-block path with
-`basebit=4` candidates.  Packing the four final bit LUTs into one PBS is not a
-valid option: negacyclic PBS requires `f(x+1/2)=-f(x)`, while the lower-bit
-functions repeat after a half-torus shift.  Their distinct input shifts are
-therefore necessary.  The default lvl2 PBS gadget (`l=4`, `Bgbit=9`) does not
-leave a sufficient HomDecomp margin for `basebit=4`.  The reverse-only
-candidate keeps four rows and selects
-`Bgbit=10`, reducing lvl2 PBS variance by about 5.2 bits without increasing
-the bootstrapping-key row count.  This raises the estimated `basebit=4`
-HomDecomp margin from about 2.5 to 7.5 variance bits.  The same preset also
-raises the current path's conservative aggregate semantic-failure estimate
-from about `2^-56` to well beyond `2^-128`; it is therefore used for both
-optimized candidates in the comparison.
-
-The `--direction switched-multiplication` mode is an approximate depth screen
-for `CLPXMult` (`TRLWEMultWithoutRelinerizationCLPX + Relinearization`) using
-the estimated `TLWES2CLPXIKS` output noise as the initial CLPX noise, with the
-same `--validbit`, `--num-multi`, `--shift`/`--shiftnum`, and `--w` arguments,
-unless `--input-log2-var` is provided.  The older `--direction multiplication`
-spelling is kept as an alias.  Use `--paper-ss2clpx` for the Nagai et al.
-setting implemented by TFHEpp's `SS2CLPX.hpp`: CLPX base `b=2`, `Lutnum=4`,
-`shiftnum=5` (TFHEpp template `shift=4`), and `w=20`.  In this mode the
-post-switch multiplication estimate uses Equations (44)-(48) from the paper and
-reports one supported multiplication for the 8-bit default before the next
-CLPX-to-TFHE switch.  Without `--paper-ss2clpx`, the estimator keeps the older
-TFHEpp default CLPX path (`plain_modulus=8`) and treats multiplication as a
-bounded-digit screening model rather than the paper's direct post-switch path.
+The separate reverse envelope adds absolute errors and counts all executed
+primitives including inter-block carry. It assumes each error exceeds
+t times its RMS plus one rounding unit with probability at most
+2 exp(-t^2/2). The input scale must cover the total error about valid CLPX
+residues. The FFT and adaptive error tails remain assumptions. Neither
+calculation certifies a failure rate for the C++ implementation.
 
 `BFVnoise.py` implements the invariant-noise variance formulas from `600.pdf`
 ("Improving and Automating BFV Parameters Selection: An Average-Case Approach").

@@ -17,9 +17,11 @@ try:
         estimate_clpx_multiplication_depth,
         estimate_clpx_to_tlwes,
         estimate_tlwes_to_clpx,
+        estimate_switched_product,
         format_log2,
         pbs_input_margin_log2,
         reverse_lvl2_pbs_variance,
+        reverse_envelope,
     )
     from python.noiseestimation.params import clpx as params  # noqa: E402
 except ModuleNotFoundError as exc:
@@ -30,9 +32,11 @@ except ModuleNotFoundError as exc:
         estimate_clpx_multiplication_depth,
         estimate_clpx_to_tlwes,
         estimate_tlwes_to_clpx,
+        estimate_switched_product,
         format_log2,
         pbs_input_margin_log2,
         reverse_lvl2_pbs_variance,
+        reverse_envelope,
     )
     from noiseestimation.params import clpx as params  # type: ignore[no-redef] # noqa: E402
 
@@ -44,6 +48,7 @@ def parse_args() -> argparse.Namespace:
     ap.add_argument(
         "--direction",
         choices=(
+            "pipeline",
             "all",
             "both",
             "tlwes-to-clpx",
@@ -86,7 +91,7 @@ def parse_args() -> argparse.Namespace:
         "--carry-mode",
         choices=("legacy", "single"),
         default="legacy",
-        help="legacy three-PBS carry or proposed basebit>=4 single-PBS carry",
+        help="three-PBS carry for two-bit digits or single-PBS carry for four-bit digits",
     )
     ap.add_argument(
         "--compare-reverse-options",
@@ -151,6 +156,10 @@ def resolve_switch_args(args: argparse.Namespace) -> None:
     if args.paper_ss2clpx and w is None:
         w = 20
 
+    if args.direction == "pipeline":
+        w = w or 20
+        if args.shift is None and args.shiftnum is None:
+            shift = w // 4 - 1
     args.effective_shift = shift
     args.effective_w = w
     args.effective_shiftnum = shift + 1
@@ -261,14 +270,14 @@ def print_clpx_to_tlwes(args: argparse.Namespace) -> None:
         f"carry={est.carry_pbs_count}, total={est.total_pbs_count}"
     )
     print(f"  output TLWE log2(V):        {format_log2(est.output_variance)}")
-    print(f"  semantic failure bound:     {_fmt_prob(est.semantic_log2_failure)}")
+    print(f"  semantic error estimate:     {_fmt_prob(est.semantic_log2_failure)}")
     print(f"  output decrypt fail:        {_fmt_prob(est.log2_failure)}")
 
 
 def print_reverse_option_comparison(args: argparse.Namespace) -> None:
     configurations = (
-        ("current", 9, 2, "legacy", params.lvlh2param),
-        ("current-t", 9, 2, "legacy", params.CLPX2TFHElvlh2param),
+        ("b2-default", 9, 2, "legacy", params.lvlh2param),
+        ("b2-tuned", 9, 2, "legacy", params.CLPX2TFHElvlh2param),
         ("b4-default", 5, 4, "single", params.lvlh2param),
         ("b4-tuned", 5, 4, "single", params.CLPX2TFHElvlh2param),
     )
@@ -286,6 +295,8 @@ def print_reverse_option_comparison(args: argparse.Namespace) -> None:
             basebit=basebit,
             carry_mode=carry_mode,
             bkP02=bkP02,
+            input_variance=(None if args.input_log2_var is None
+                            else 2.0**args.input_log2_var),
         )
         print(
             f"{label:<11} {estimate.total_pbs_count:4d} "
@@ -361,7 +372,7 @@ def print_multiplication(args: argparse.Namespace) -> None:
         f"w={args.effective_w or 'full'}"
     )
     if args.paper_ss2clpx:
-        print("  multiplication noise model: Nagai et al. Eq. (44)-(48)")
+        print("  multiplication noise model: CLPX coefficient model with TFHEpp q/4 half-step")
         print(
             "  relinearization decomposition: "
             f"levels={args.switch_clpxP.l}, base={args.switch_clpxP.B}"
@@ -386,7 +397,7 @@ def print_multiplication(args: argparse.Namespace) -> None:
     if not args.paper_ss2clpx:
         print(f"  relin coeff log2(V):        {format_log2(est.relin_coefficient_variance)}")
     header = (
-        "mults  log2(CLPX V)  log2(C2T V)  margin  log2(p_fail)  status"
+        "mults  log2(CLPX V)  log2(C2T V)  margin   per position   union         status"
         if args.paper_ss2clpx
         else "mults  log2(coeff V)  log2(value V)  margin  log2(p_fail)  status"
     )
@@ -399,7 +410,9 @@ def print_multiplication(args: argparse.Namespace) -> None:
             f"{format_log2(step.digit_value_variance):>14} "
             f"{step.margin_bits:7.2f} "
             f"{_fmt_prob(step.log2_failure):>13}  "
-            f"{step.status}"
+            + (f"{_fmt_prob(step.union_log2_failure):>12}  "
+               if args.paper_ss2clpx else "")
+            + step.status
         )
     if switch_est is not None and args.paper_ss2clpx:
         support_label = "supported post-switch multiplications"
@@ -425,6 +438,35 @@ def main() -> int:
     )
     if args.compare_reverse_options:
         print_reverse_option_comparison(args)
+        return 0
+    if args.direction == "pipeline":
+        if args.num_multi != 4 or args.input_log2_var is not None:
+            raise SystemExit("pipeline derives input noise and requires four LUT lanes")
+        if args.batch_size not in (None, 16) or (
+            args.numdigit, args.basebit, args.carry_mode
+        ) not in ((9, 2, "legacy"), (5, 4, "single")):
+            raise SystemExit("pipeline requires 16-bit blocks and matching carry mode")
+        w = args.effective_w
+        if not 1 <= args.validbit <= 64 or not 4 <= w <= 60:
+            raise SystemExit("pipeline expects 1..64 operand bits and w in 4..60")
+        if 4 * args.effective_shiftnum != w:
+            raise SystemExit("pipeline requires w = 4 * shiftnum")
+        est = estimate_switched_product(validbit=args.validbit, w=w, basebit=args.basebit)
+        print(f"TFHEpp Gaussian screen: w={w} shiftnum={w//4} output bits={2*args.validbit}")
+        print(f"  forward decisions: {_fmt_prob(est.forward_log2_failure)}")
+        print(f"  multiplication per position: {_fmt_prob(est.product.log2_failure)}")
+        print(f"  multiplication union: {_fmt_prob(est.product.union_log2_failure)}")
+        print(f"  reverse decisions: {_fmt_prob(est.reverse.semantic_log2_failure)}")
+        print(f"  final decryption: {_fmt_prob(est.reverse.log2_failure)}")
+        print(f"  pipeline estimate: {_fmt_prob(est.pipeline_log2_failure)}")
+        envelope = reverse_envelope(
+            validbit=2 * args.validbit, basebit=args.basebit,
+            input_variance=est.product.coefficient_variance,
+        )
+        print("Reverse only, assuming primitive sub-Gaussian tails including FFT error:")
+        print(f"  events={envelope.events} cutoff={envelope.cutoff:.4f} "
+              f"limiting={envelope.limiting_decision}")
+        print(f"  conditional union bound: {_fmt_prob(envelope.conditional_log2_failure)}")
         return 0
     if args.direction == "all":
         args.direction = "both"
