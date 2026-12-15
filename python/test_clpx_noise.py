@@ -12,6 +12,7 @@ from python.noiseestimation.clpx import (
     estimate_switched_product,
     estimate_paired_product,
     estimate_clpx_dot_product,
+    estimate_radix4_product,
     estimate_clpx_matrix_product,
     estimate_clpx_to_tlwes,
     estimate_clpx_multiplication_depth,
@@ -149,6 +150,27 @@ class CLPXNoiseTest(unittest.TestCase):
                 estimate_paired_product(validbit=64, **({"w": 24} | options))
         with self.assertRaises(ValueError):
             estimate_tlwes_to_clpx(rotationP=params.lvlh1param)
+
+    def test_radix4_forward(self):
+        est = estimate_radix4_product(forward_rms=4.8e-9)
+        self.assertEqual((est.forward_pbs, est.reverse_pbs), (64, 128))
+        self.assertLess(est.pipeline_log2_failure, -64)
+        eight = estimate_radix4_product(lanes=8, forward_rms=4.8e-9)
+        self.assertGreater(eight.forward_log2_failure, -64)
+        self.assertLess(eight.coefficient_variance, est.coefficient_variance)
+        noisy = estimate_radix4_product(pair_rms=.01)
+        self.assertGreater(noisy.forward_log2_failure, -64)
+        for args in (dict(terms=0), dict(lanes=2), dict(pair_rms=-1)):
+            with self.assertRaises(ValueError):
+                estimate_radix4_product(**args)
+
+    def test_radix4_accumulation(self):
+        one = estimate_radix4_product()
+        eight = estimate_radix4_product(terms=8)
+        self.assertEqual((eight.forward_pbs, eight.reverse_pbs), (512, 131))
+        self.assertEqual(eight.coefficient_variance, 64*one.coefficient_variance)
+        self.assertEqual(estimate_radix4_product(terms=8, coherent=False).coefficient_variance,
+                         8*one.coefficient_variance)
 
     def test_prefix_reverse(self):
         one, env = prefix_reverse(1, 0)

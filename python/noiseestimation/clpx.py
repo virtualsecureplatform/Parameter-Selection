@@ -1303,3 +1303,56 @@ def estimate_clpx_matrix_product(
         coherent=coherent, forward_rms=forward_rms, reverse_rms=reverse_rms,
         phase_delta=phase_delta, prefix=prefix)
     return aggregate_clpx_matrix(rows=rows, cols=cols, entry=entry)
+
+
+def estimate_radix4_product(
+    *, terms: int = 1, coherent: bool = True, lanes: int = 4,
+    rotation=None, forward_rms: float | None = None, reverse_rms: float | None = None,
+    pair_rms: float | None = None,
+) -> CLPXDotProductEstimate:
+    """Two 64-bit operands per term with alternating +/-1/16 and +/-1/8 inputs.
+
+    The 24-place four-lane implementation returns bits with the prefix
+    switch. Eight lanes are a hypothetical address-noise comparison.
+    pair_rms is the normalized RMS of the sum of both input errors before
+    switching. Default to independent fresh encryptions. Multiplication
+    uses a digit l1 bound in place of the binary Hamming weight.
+    """
+    if type(terms) is not int or terms < 1:
+        raise ValueError("expected a positive integer term count")
+    if lanes not in (4, 8):
+        raise ValueError("expected four or eight radix-four lanes")
+    p = default_params
+    ring = p.SS2CLPXlvl2param
+    if rotation is None:
+        rotation = p.CLPX2TFHElvlh2param
+    if (rotation.domainP is not p.lvlhalfparam or rotation.targetP.n != ring.n
+            or rotation.targetP.q != ring.q):
+        raise ValueError("incompatible rotation key")
+    if pair_rms is None:
+        pair_var = 2*p.lvl1param.σ
+    else:
+        if not math.isfinite(pair_rms) or not 0 <= pair_rms <= .5:
+            raise ValueError("invalid normalized input pair RMS")
+        pair_var = (pair_rms*p.lvl1param.q)**2
+    address = (identity_key_switch_variance(p.lvl1hparam, pair_var)
+               + address_variance(rotation, lanes)) / p.lvlhalfparam.q**2
+    forward = _failure_log2(1/16, address, 64*terms)
+    # A coefficient receives shifts of a single parity because each digit
+    # starts two positions later. Distinct digits use distinct rotations.
+    weight = max(sum(4**((23-j) % (24//lanes)) for j in range(parity, 24, 2))
+                 for parity in (0, 1))
+    # sum_{i>=0} 3 * 2^(-26-2i) = 2^-24 in normalized units.
+    packed = annihilatecalc(ring, weight*_screen_pbs_variance(rotation, forward_rms)
+                            + (ring.q * 2.**-24)**2)
+    variance = paper_clpx_multiplication_variance(packed, packed, 96, 96, P=ring)
+    variance *= terms**2 if coherent else terms
+    width = (terms * (2**64 - 1)**2).bit_length()
+    bias = terms * (.25 - paper_clpx_fixed_noise_threshold(P=ring)/ring.q)
+    if bias >= .25:
+        raise ValueError("fixed allowances exhaust the decoder radius")
+    decoder = _failure_log2(.25-bias, 9*variance/ring.q**2, width)
+    reverse, envelope = prefix_reverse(width, variance, bias, reverse_rms)
+    return CLPXDotProductEstimate(
+        width, 64*terms, width, variance, forward, decoder, reverse,
+        _union_log2([forward, decoder, reverse]), envelope)
