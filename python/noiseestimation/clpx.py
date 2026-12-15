@@ -893,19 +893,11 @@ class SwitchedProductEstimate:
     pipeline_log2_failure: float
 
 
-def estimate_switched_product(*, validbit: int, w: int, basebit: int) -> SwitchedProductEstimate:
-    """One full-width TFHEpp product, with four forward lanes and one PBS/bit.
-
-    Gaussian screening only. The same product noise enters both the
-    multiplication and reverse decisions. A union sum can overcount
-    these events and needs no independence between the decisions.
-    """
+def _forward_product(validbit, w):
     if validbit < 1 or validbit > 64:
         raise ValueError("expected 1 to 64 operand bits")
     if w < 4 or w > 60 or w % 4:
         raise ValueError("w must be a multiple of four from 4 through 60")
-    if basebit not in (2, 4):
-        raise ValueError("TFHEpp supports two- or four-bit digits")
     P = default_params
     forward = dict(
         validbit=validbit, w=w, num_multi=4, shift=w // 4 - 1,
@@ -921,6 +913,20 @@ def estimate_switched_product(*, validbit: int, w: int, basebit: int) -> Switche
         initial_coefficient_variance=packed.packed_variance,
         max_multiplications=1, P=P.SS2CLPXlvl2param, model="paper", **forward,
     ).steps[1]
+    return product, forward_fail
+
+
+def estimate_switched_product(*, validbit: int, w: int, basebit: int) -> SwitchedProductEstimate:
+    """One full-width TFHEpp product, with four forward lanes and one PBS/bit.
+
+    Gaussian screening only. The same product noise enters both the
+    multiplication and reverse decisions. A union sum can overcount
+    these events and needs no independence between the decisions.
+    """
+    if basebit not in (2, 4):
+        raise ValueError("TFHEpp supports two- or four-bit digits")
+    P = default_params
+    product, forward_fail = _forward_product(validbit, w)
     reverse = estimate_clpx_to_tlwes(
         validbit=2 * validbit, numdigit=1 + 16 // basebit, basebit=basebit,
         carry_mode="single" if basebit == 4 else "legacy",
@@ -942,7 +948,7 @@ class ReverseEnvelope:
 
 
 def reverse_envelope(*, validbit: int, basebit: int, input_variance: float,
-                     products: int = 1) -> ReverseEnvelope:
+                     products: int = 1, paired: bool = False) -> ReverseEnvelope:
     """Conditional error budget for the 16-bit block implementation.
 
     Assume each primitive error is bounded by t times its normalized RMS
@@ -971,6 +977,11 @@ def reverse_envelope(*, validbit: int, basebit: int, input_variance: float,
         + digits * blocks + (digits + data) * blocks + carry * (blocks - 1)
     )
 
+    if paired:
+        # Each endpoint has one input and three KS/address/output triples.
+        # Bits and carry transfers each have two switches, address and output.
+        events = products * (10 * ((validbit + 1) // 2) + 4 * (validbit + blocks - 1))
+
     # Each constraint is affine in t. Evaluate slope and bias independently.
     def constraints(bias):
         def primitive(variance, modulus):
@@ -984,6 +995,21 @@ def reverse_envelope(*, validbit: int, basebit: int, input_variance: float,
         b1 = primitive(pbs_variance(br1), q1)
         b2 = primitive(pbs_variance(br2), q2)
         source = 0 if bias else math.sqrt(input_variance) / q2
+        if paired:
+            lut = 0.5 / q2 if bias else 0
+            ramp = (source + 2 * (k20 + r2) + b2) / 10 + b2 + lut
+            yield "digit range and prefix", 5 * (ramp + b2), 1 / 20
+            yield "rounding", 5 * ramp + k20 + r2, 1 / 40
+            yield "decryption", (4 if blocks > 1 else 1) * b1, 1 / 8
+            for block in range(blocks):
+                width = min(16, validbit - 16 * block)
+                accum = ((width + 1) // 2 + int(block > 0)) * b2
+                for j in range(1, width + 1):
+                    error = (1 << (20 - j)) * accum + k21 + k1h + r1
+                    yield "bit", error + (b1 if j > 1 else 0), 1 / 8
+                if block + 1 < blocks:
+                    yield "carry", 2 * accum + k21 + b1 + k1h + r2, 1 / 32
+            return
         ramp = (source + 2 * (k20 + r2) + b2) / 8 + b2
         yield "digit range", 3 * (ramp + b2), 1 / 32
         yield "rounding", (2 if validbit == 1 else 3) * ramp + k20 + r2, 1 / 32
@@ -1015,3 +1041,60 @@ def reverse_envelope(*, validbit: int, basebit: int, input_variance: float,
     cutoff = 0.99 * max(0.0, maximum)
     log_failure = min(0.0, math.log2(2 * events) - cutoff**2 / (2 * math.log(2)))
     return ReverseEnvelope(events, cutoff, limiting, log_failure)
+
+
+@dataclass(frozen=True)
+class PairedProductEstimate:
+    product: CLPXMultiplicationStep
+    total_reverse_pbs: int
+    forward_log2_failure: float
+    rounding_log2_failure: float
+    reverse_log2_failure: float
+    pipeline_log2_failure: float
+    envelope: ReverseEnvelope
+
+
+def estimate_paired_product(*, validbit: int, w: int) -> PairedProductEstimate:
+    """Gaussian screen and separate conditional envelope for paired TFHEpp.
+
+    The operand width is validbit. The reverse switch uses 16-bit blocks,
+    direct Boolean extraction, and a single carry lookup at each boundary.
+    Variance addition is heuristic, especially across shared ramp endpoints.
+    """
+    product, forward = _forward_product(validbit, w)
+    P = default_params
+    br1, br2 = P.lvlh1param, P.CLPX2TFHElvlh2param
+    q1, q2, qh = br1.targetP.q, br2.targetP.q, br1.domainP.q
+    k20 = identity_key_switch_variance(P.lvl2hparam) / qh**2
+    k21 = identity_key_switch_variance(P.lvl21param) / q1**2
+    k1h = identity_key_switch_variance(P.lvl1hparam) / qh**2
+    r1, r2 = (address_variance(br) / qh**2 for br in (br1, br2))
+    u1, u2 = pbs_variance(br1) / q1**2, pbs_variance(br2) / q2**2
+    vin = product.coefficient_variance / q2**2
+    vf = (vin + 2 * (k20 + r2) + u2) / 100 + u2
+    # Use the worst endpoint pair (1^2 + 4^2), including for the first pair.
+    rounding = _failure_log2(1 / 40 - 2.5 / q2, 17 * vf + k20 + r2, validbit)
+    # Split the 1/100 digit-range budget between ramp error and output
+    # amplitude excess. Reserve slack for the second table's quantization.
+    terms = [rounding, _failure_log2(0.009, vf, validbit),
+             _failure_log2(0.00099, u2, validbit)]
+    bits = 2 * validbit
+    blocks = (bits + 15) // 16
+    for block in range(blocks):
+        width = min(16, bits - 16 * block)
+        acc = (width // 2 + int(block > 0)) * u2
+        for j in range(1, width + 1):
+            variance = 4**(20 - j) * acc + k21 + k1h + r1
+            terms.append(_failure_log2(1 / 8, variance + (u1 if j > 1 else 0)))
+        if block + 1 < blocks:
+            terms.append(_failure_log2(1 / 32, 4 * acc + k21 + k1h + r2 + u1))
+            # The top bit used for carry centering is rescaled by four.
+            terms.append(_failure_log2(1 / 8, 16 * u1))
+    terms.append(_failure_log2(1 / 8, u1, bits - blocks + 1))
+    reverse = _union_log2(terms)
+    envelope = reverse_envelope(validbit=bits, basebit=2, paired=True,
+                                input_variance=product.coefficient_variance)
+    return PairedProductEstimate(
+        product, 3 * validbit + bits + blocks - 1, forward, rounding, reverse,
+        _union_log2([forward, product.union_log2_failure, reverse]), envelope,
+    )

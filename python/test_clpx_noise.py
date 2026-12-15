@@ -10,6 +10,7 @@ from python.noiseestimation.clpx import (
     address_variance,
     digit_radius,
     estimate_switched_product,
+    estimate_paired_product,
     estimate_clpx_to_tlwes,
     estimate_clpx_multiplication_depth,
     estimate_tlwes_to_clpx,
@@ -22,6 +23,76 @@ from python.noiseestimation.params import clpx as params
 
 
 class CLPXNoiseTest(unittest.TestCase):
+    def test_paired_rounding_and_prefix(self):
+        # Exhaust all 2N address positions, including ties and the negated half.
+        n = params.CLPX2TFHElvlh2param.targetP.n
+        addresses = np.arange(2*n)
+        segment = (10*(addresses % n) + n//2)//n
+        table = np.where(addresses < n, 1, -1)*np.minimum(segment, 10-segment)
+        for d in range(-5, 6):
+            delta = (20*addresses - 2*n*d + 20*n) % (40*n) - 20*n
+            self.assertTrue(np.all(table[np.abs(delta) < n] == d))
+        # Integer model for both choices of half at successive endpoints.
+        q = 1 << 18
+        product = np.arange(65536)
+
+        def ramp(x):
+            x = x % q
+            return np.where(x < q//2, x, q//2-x)
+
+        def representatives(bits):
+            phase = -product*(q >> (bits+1))
+            return [2*ramp(ramp(phase + h)) for h in (0, q//2)]
+
+        for bits in range(1, 17):
+            width = 1 if bits % 2 else 2
+            start = bits-width
+            for a in representatives(start) if start else [0]:
+                for b in representatives(bits):
+                    numerator = a - (b << width)
+                    self.assertTrue(np.all(numerator % q == 0))
+                    digit = numerator // q
+                    self.assertTrue(np.all(np.abs(digit) <= 5))
+                    prefix = -(a << start) // q
+                    np.testing.assert_array_equal(
+                        prefix + (digit << start), -(b << bits) // q)
+                    self.assertTrue(np.all((prefix + (digit << start) - product) % (1 << bits) == 0))
+
+
+    def test_paired_bits_and_carry(self):
+        # Denominator 2^22 makes the accumulator, guard, and all offsets exact.
+        q = 1 << 22
+        z = np.arange(-2 * 65536, 2 * 65536, dtype=np.int64)
+        accumulator = 4*z + 1
+        previous = -q//8
+        recovered = np.zeros_like(z)
+        for j in range(1, 17):
+            address = ((accumulator << (20-j)) - previous) % q
+            bit = (address >= q//2).astype(np.int64)
+            np.testing.assert_array_equal(bit, (z >> (j-1)) & 1)
+            recovered += bit << (j-1)
+            dist = np.abs((address + q//4) % (q//2) - q//4)
+            self.assertTrue(dist.min() >= q//8)
+            previous = (2*bit-1) * (q//32 if j == 16 else q//8)
+        carry_address = (2*accumulator - previous) % q
+        dist = np.abs((carry_address + q//16) % (q//8) - q//16)
+        self.assertTrue(dist.min() >= q//32)
+        r = (carry_address // (q//8)) % 4
+        carry = np.where(carry_address >= q//2, -1, 1) * np.minimum(r, 4-r)
+        np.testing.assert_array_equal(recovered + 65536*carry, z)
+
+
+    def test_paired_product(self):
+        result = estimate_paired_product(validbit=64, w=24)
+        self.assertEqual(result.total_reverse_pbs, 327)
+        self.assertAlmostEqual(result.pipeline_log2_failure, -89.33618, places=4)
+        self.assertEqual(result.envelope.events, 1180)
+        self.assertEqual(result.envelope.limiting_decision, "rounding")
+        self.assertAlmostEqual(result.envelope.conditional_log2_failure, -4.1378, places=4)
+        self.assertGreater(estimate_paired_product(validbit=64, w=20).pipeline_log2_failure, -64)
+        for bits, count in [(1, 5), (8, 40), (9, 46)]:
+            self.assertEqual(estimate_paired_product(validbit=bits, w=24).total_reverse_pbs, count)
+
     def switch_estimate(self, w: int):
         return estimate_tlwes_to_clpx(
             validbit=128,
