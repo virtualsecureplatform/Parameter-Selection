@@ -1164,11 +1164,52 @@ class CLPXDotProductEstimate:
     envelope: ReverseEnvelope
 
 
+def prefix_reverse(bits: int, input_variance: float, input_bias: float = 0.,
+                   output_rms: float | None = None) -> tuple[float, ReverseEnvelope]:
+    """One sign PBS per CLPX coefficient, with previous-bit centering.
+
+    Input variance is in lvl2 integer units. Bias and the optional lvl1
+    output RMS floor are normalized torus quantities. The conditional
+    estimate assumes individual sub-Gaussian tails including FFT error.
+    """
+    P = default_params
+    ring = P.SS2CLPXlvl2param
+    if type(bits) is not int or not 1 <= bits <= ring.n:
+        raise ValueError("expected a prefix within the ring")
+    if any(not math.isfinite(x) or x < 0 for x in (input_bias, input_variance)):
+        raise ValueError("expected finite nonnegative input variance and bias")
+    br = P.lvlh1param
+    q1, qh = br.targetP.q, br.domainP.q
+    src = input_variance / ring.q**2
+    high = identity_key_switch_variance(P.lvl21param) / q1**2
+    low = identity_key_switch_variance(P.lvl1hparam) / qh**2
+    addr = address_variance(br) / qh**2
+    out = _screen_pbs_variance(br, output_rms) / q1**2
+    radius = 1/8 - 2*input_bias
+    base = 4*src + high + low + addr
+    tails = [_failure_log2(radius, base), _failure_log2(1/8, out, bits)]
+    if bits > 1:
+        tails.append(_failure_log2(radius, base + out, bits-1))
+    # One input, two switches, an address and a PBS error per bit.
+    # Reuse the previous PBS event in the next sign test.
+    events = 5*bits
+    slack = radius - 2/ring.q - 1/q1 - 2/qh
+    slope = 2*math.sqrt(src) + math.sqrt(high) + math.sqrt(low) + math.sqrt(addr)
+    if bits > 1:
+        slack -= 1/q1
+        slope += math.sqrt(out)
+    limits = {"prefix sign": slack/slope, "output": (1/8 - 1/q1)/math.sqrt(out)}
+    limiting = min(limits, key=limits.get)
+    cutoff = .99 * max(0., limits[limiting])
+    bound = math.log2(2*events) - cutoff**2/(2*math.log(2))
+    return _union_log2(tails), ReverseEnvelope(events, cutoff, limiting, min(0., bound))
+
+
 def estimate_clpx_dot_product(
     *, terms: int, validbit: int = 64, w: int = 24, lanes: int = 8,
     shared: bool = True, coherent: bool = True,
     forward_rms: float | None = None, reverse_rms: float | None = None,
-    phase_delta: float = 0.0,
+    phase_delta: float = 0.0, prefix: bool = False,
 ) -> CLPXDotProductEstimate:
     """One sum of unsigned products with deferred relinearization.
 
@@ -1178,7 +1219,8 @@ def estimate_clpx_dot_product(
     one final relinearization. Also reserve this amount in the reverse
     input. Both the scale and this allowance are modeling assumptions.
     phase_delta bounds an additional normalized coefficient perturbation
-    after accumulation. The signed decoder combines adjacent coefficients
+    after accumulation. With prefix=True reverse_rms refers to lvl1.
+    The signed decoder combines adjacent coefficients
     with absolute weights 1 and b. The reverse input uses the raw bound.
     """
     if type(terms) is not int or terms < 1:
@@ -1203,7 +1245,12 @@ def estimate_clpx_dot_product(
         raise ValueError("phase perturbation exhausts the decoder radius")
     decoder = _failure_log2(radius, scale * product.digit_value_variance, bits)
     forward = min(0.0, forward + math.log2(terms))
-    count, _, reverse, envelope = _paired_reverse(bits, variance, reverse_rms, fixed / ring.q + phase_delta)
+    bias = fixed / ring.q + phase_delta
+    if prefix:
+        count = bits
+        reverse, envelope = prefix_reverse(bits, variance, bias, reverse_rms)
+    else:
+        count, _, reverse, envelope = _paired_reverse(bits, variance, reverse_rms, bias)
     return CLPXDotProductEstimate(
         bits, 2 * validbit * terms, count, variance, forward, decoder, reverse,
         _union_log2([forward, decoder, reverse]), envelope,
@@ -1248,11 +1295,11 @@ def estimate_clpx_matrix_product(
     *, rows: int, inner: int, cols: int, validbit: int = 64, w: int = 24,
     lanes: int = 8, shared: bool = True, coherent: bool = True,
     forward_rms: float | None = None, reverse_rms: float | None = None,
-    phase_delta: float = 0.0,
+    phase_delta: float = 0.0, prefix: bool = False,
 ) -> CLPXMatrixProductEstimate:
     """Pack each input once and evaluate one deferred dot product per cell."""
     entry = estimate_clpx_dot_product(
         terms=inner, validbit=validbit, w=w, lanes=lanes, shared=shared,
         coherent=coherent, forward_rms=forward_rms, reverse_rms=reverse_rms,
-        phase_delta=phase_delta)
+        phase_delta=phase_delta, prefix=prefix)
     return aggregate_clpx_matrix(rows=rows, cols=cols, entry=entry)

@@ -20,6 +20,7 @@ from python.noiseestimation.clpx import (
     pbs_input_margin_log2,
     reverse_lvl2_pbs_variance,
     reverse_envelope,
+    prefix_reverse,
 )
 from python.noiseestimation.params import clpx as params
 from python.noiseestimation.keyvariation import iks_rounding_variance, iksnoisecalc
@@ -148,6 +149,29 @@ class CLPXNoiseTest(unittest.TestCase):
                 estimate_paired_product(validbit=64, **({"w": 24} | options))
         with self.assertRaises(ValueError):
             estimate_tlwes_to_clpx(rotationP=params.lvlh1param)
+
+    def test_prefix_reverse(self):
+        one, env = prefix_reverse(1, 0)
+        two, env2 = prefix_reverse(2, 0)
+        self.assertEqual((env.events, env2.events), (5, 10))
+        self.assertGreater(two, one)
+        self.assertLess(env2.cutoff, env.cutoff)
+        self.assertEqual(prefix_reverse(2, 0, 1/16)[0], 0.)
+        for args in ((0, 1), (2049, 1), (1, -1), (1, 0, -1)):
+            with self.assertRaises(ValueError):
+                prefix_reverse(*args)
+
+    def test_prefix_matrix(self):
+        dot = estimate_clpx_dot_product(terms=8, prefix=True)
+        paired = estimate_clpx_dot_product(terms=8)
+        self.assertEqual((dot.reverse_pbs, paired.reverse_pbs), (131, 337))
+        self.assertEqual(dot.forward_log2_failure, paired.forward_log2_failure)
+        self.assertEqual(dot.decoder_log2_failure, paired.decoder_log2_failure)
+        mat = estimate_clpx_matrix_product(rows=8, inner=8, cols=8, prefix=True)
+        self.assertEqual(mat.forward_pbs + mat.reverse_pbs, 16576)
+        self.assertAlmostEqual(mat.reverse_log2_failure, min(0., dot.reverse_log2_failure+6))
+        noisy, _ = prefix_reverse(131, dot.coefficient_variance, output_rms=.02)
+        self.assertGreater(noisy, dot.reverse_log2_failure)
 
     def test_matrix_phase_delta(self):
         cfg = dict(rows=8, inner=8, cols=8)
