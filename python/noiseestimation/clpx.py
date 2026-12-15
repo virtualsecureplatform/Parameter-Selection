@@ -1168,6 +1168,7 @@ def estimate_clpx_dot_product(
     *, terms: int, validbit: int = 64, w: int = 24, lanes: int = 8,
     shared: bool = True, coherent: bool = True,
     forward_rms: float | None = None, reverse_rms: float | None = None,
+    phase_delta: float = 0.0,
 ) -> CLPXDotProductEstimate:
     """One sum of unsigned products with deferred relinearization.
 
@@ -1176,6 +1177,9 @@ def estimate_clpx_dot_product(
     Charge the paper's fixed decoder allowance once per term even with
     one final relinearization. Also reserve this amount in the reverse
     input. Both the scale and this allowance are modeling assumptions.
+    phase_delta bounds an additional normalized coefficient perturbation
+    after accumulation. The signed decoder combines adjacent coefficients
+    with absolute weights 1 and b. The reverse input uses the raw bound.
     """
     if type(terms) is not int or terms < 1:
         raise ValueError("expected a positive integer term count")
@@ -1187,14 +1191,19 @@ def estimate_clpx_dot_product(
     if bits > ring.n:
         raise ValueError("sum exceeds the ring dimension")
     allowance = ring.q / 4 - paper_clpx_fixed_noise_threshold(P=ring)
+    if not math.isfinite(phase_delta) or phase_delta < 0:
+        raise ValueError("expected a finite nonnegative phase perturbation")
     if terms >= ring.q / (4 * allowance):
         raise ValueError("fixed allowances exhaust the decoder radius")
     scale = terms**2 if coherent else terms
     variance = scale * product.coefficient_variance
     fixed = terms * allowance
-    decoder = _failure_log2(ring.q / 4 - fixed, scale * product.digit_value_variance, bits)
+    radius = ring.q / 4 - fixed - (ring.plain_modulus + 1) * phase_delta * ring.q
+    if radius <= 0:
+        raise ValueError("phase perturbation exhausts the decoder radius")
+    decoder = _failure_log2(radius, scale * product.digit_value_variance, bits)
     forward = min(0.0, forward + math.log2(terms))
-    count, _, reverse, envelope = _paired_reverse(bits, variance, reverse_rms, fixed / ring.q)
+    count, _, reverse, envelope = _paired_reverse(bits, variance, reverse_rms, fixed / ring.q + phase_delta)
     return CLPXDotProductEstimate(
         bits, 2 * validbit * terms, count, variance, forward, decoder, reverse,
         _union_log2([forward, decoder, reverse]), envelope,
@@ -1239,9 +1248,11 @@ def estimate_clpx_matrix_product(
     *, rows: int, inner: int, cols: int, validbit: int = 64, w: int = 24,
     lanes: int = 8, shared: bool = True, coherent: bool = True,
     forward_rms: float | None = None, reverse_rms: float | None = None,
+    phase_delta: float = 0.0,
 ) -> CLPXMatrixProductEstimate:
     """Pack each input once and evaluate one deferred dot product per cell."""
     entry = estimate_clpx_dot_product(
         terms=inner, validbit=validbit, w=w, lanes=lanes, shared=shared,
-        coherent=coherent, forward_rms=forward_rms, reverse_rms=reverse_rms)
+        coherent=coherent, forward_rms=forward_rms, reverse_rms=reverse_rms,
+        phase_delta=phase_delta)
     return aggregate_clpx_matrix(rows=rows, cols=cols, entry=entry)

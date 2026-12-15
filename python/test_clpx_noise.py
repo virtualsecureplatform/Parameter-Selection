@@ -149,6 +149,17 @@ class CLPXNoiseTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             estimate_tlwes_to_clpx(rotationP=params.lvlh1param)
 
+    def test_matrix_phase_delta(self):
+        cfg = dict(rows=8, inner=8, cols=8)
+        original = estimate_clpx_matrix_product(**cfg)
+        fft = estimate_clpx_matrix_product(**cfg, phase_delta=2**-24)
+        self.assertEqual(fft.forward_log2_failure, original.forward_log2_failure)
+        self.assertGreater(fft.decoder_log2_failure, original.decoder_log2_failure)
+        self.assertGreater(fft.reverse_log2_failure, original.reverse_log2_failure)
+        for invalid in (-1, float("nan"), float("inf"), .1):
+            with self.assertRaises(ValueError):
+                estimate_clpx_matrix_product(**cfg, phase_delta=invalid)
+
     def test_matrix_product_counts(self):
         est = estimate_clpx_matrix_product(rows=2, inner=3, cols=5)
         self.assertEqual(est.forward_pbs, 21 * 64)
