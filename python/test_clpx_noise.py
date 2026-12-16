@@ -183,6 +183,28 @@ class CLPXNoiseTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 prefix_reverse(*args)
 
+    def test_weighted_prefix(self):
+        variance = (.003665 * params.SS2CLPXlvl2param.q)**2
+        results = [prefix_reverse(131, variance, output_rms=.001346, feedback_bits=k)
+                   for k in range(1, 5)]
+        self.assertEqual(results[0], prefix_reverse(131, variance, output_rms=.001346))
+        self.assertEqual([e.events for _, e in results], [655]*4)
+        self.assertLess(results[1][0], results[0][0])
+        self.assertLess(results[1][1].conditional_log2_failure+6, -100)
+        self.assertEqual(max(range(4), key=lambda i: results[i][1].cutoff), 1)
+        for k in (0, 5, 1.5, True):
+            with self.assertRaises(ValueError):
+                prefix_reverse(2, variance, feedback_bits=k)
+        with self.assertRaises(ValueError):
+            estimate_clpx_dot_product(terms=8, feedback_bits=2)
+        mat = estimate_clpx_matrix_product(rows=8, inner=8, cols=8,
+                                           prefix=True, feedback_bits=2)
+        self.assertEqual((mat.forward_pbs, mat.reverse_pbs), (8192, 8384))
+        bounds = [prefix_reverse(n, variance, feedback_bits=2)[1].cutoff for n in range(1, 5)]
+        self.assertGreater(bounds[0], bounds[1])
+        self.assertGreater(bounds[1], bounds[2])
+        self.assertEqual(bounds[2], bounds[3])
+
     def test_prefix_matrix(self):
         dot = estimate_clpx_dot_product(terms=8, prefix=True)
         paired = estimate_clpx_dot_product(terms=8)

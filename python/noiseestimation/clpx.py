@@ -1165,11 +1165,14 @@ class CLPXDotProductEstimate:
 
 
 def prefix_reverse(bits: int, input_variance: float, input_bias: float = 0.,
-                   output_rms: float | None = None) -> tuple[float, ReverseEnvelope]:
-    """One sign PBS per CLPX coefficient, with previous-bit centering.
+                   output_rms: float | None = None, *,
+                   feedback_bits: int = 1) -> tuple[float, ReverseEnvelope]:
+    """One sign PBS per CLPX coefficient, with weighted prefix feedback.
 
     Input variance is in lvl2 integer units. Bias and the optional lvl1
-    output RMS floor are normalized torus quantities. The conditional
+    output RMS floor are normalized torus quantities. Supply the PBS RMS
+    before restoring the standard output amplitude. Depths 3 and 4 are
+    analytical comparisons only. The conditional
     estimate assumes individual sub-Gaussian tails including FFT error.
     """
     P = default_params
@@ -1178,6 +1181,8 @@ def prefix_reverse(bits: int, input_variance: float, input_bias: float = 0.,
         raise ValueError("expected a prefix within the ring")
     if any(not math.isfinite(x) or x < 0 for x in (input_bias, input_variance)):
         raise ValueError("expected finite nonnegative input variance and bias")
+    if type(feedback_bits) is not int or not 1 <= feedback_bits <= 4:
+        raise ValueError("expected one to four feedback bits")
     br = P.lvlh1param
     q1, qh = br.targetP.q, br.domainP.q
     src = input_variance / ring.q**2
@@ -1185,20 +1190,24 @@ def prefix_reverse(bits: int, input_variance: float, input_bias: float = 0.,
     low = identity_key_switch_variance(P.lvl1hparam) / qh**2
     addr = address_variance(br) / qh**2
     out = _screen_pbs_variance(br, output_rms) / q1**2
-    radius = 1/8 - 2*input_bias
+    amplitude = 2.**(-feedback_bits-2)
+    radius = .25 - amplitude - 2*input_bias
     base = 4*src + high + low + addr
-    tails = [_failure_log2(radius, base), _failure_log2(1/8, out, bits)]
-    if bits > 1:
-        tails.append(_failure_log2(radius, base + out, bits-1))
-    # One input, two switches, an address and a PBS error per bit.
-    # Reuse the previous PBS event in the next sign test.
+    # The first decisions include public zero bits, with no PBS error.
+    # Later decisions use weights 2^(depth-1), ..., 1.
+    used = min(bits-1, feedback_bits)
+    weights = [2**(feedback_bits-1-j) for j in range(used)]
+    tails = [_failure_log2(amplitude, out, bits)]
+    for j in range(used+1):
+        count = bits-used if j == used else 1
+        noise = base + out*sum(w*w for w in weights[:j])
+        tails.append(_failure_log2(radius, noise, count))
+    # Count each PBS error once across all uses and output decryption.
     events = 5*bits
-    slack = radius - 2/ring.q - 1/q1 - 2/qh
-    slope = 2*math.sqrt(src) + math.sqrt(high) + math.sqrt(low) + math.sqrt(addr)
-    if bits > 1:
-        slack -= 1/q1
-        slope += math.sqrt(out)
-    limits = {"prefix sign": slack/slope, "output": (1/8 - 1/q1)/math.sqrt(out)}
+    slack = radius - 2/ring.q - (1+sum(weights))/q1 - 2/qh
+    slope = (2*math.sqrt(src) + math.sqrt(high) + math.sqrt(low)
+             + math.sqrt(addr) + sum(weights)*math.sqrt(out))
+    limits = {"prefix sign": slack/slope, "output": (amplitude - 1/q1)/math.sqrt(out)}
     limiting = min(limits, key=limits.get)
     cutoff = .99 * max(0., limits[limiting])
     bound = math.log2(2*events) - cutoff**2/(2*math.log(2))
@@ -1209,7 +1218,7 @@ def estimate_clpx_dot_product(
     *, terms: int, validbit: int = 64, w: int = 24, lanes: int = 8,
     shared: bool = True, coherent: bool = True,
     forward_rms: float | None = None, reverse_rms: float | None = None,
-    phase_delta: float = 0.0, prefix: bool = False,
+    phase_delta: float = 0.0, prefix: bool = False, feedback_bits: int = 1,
 ) -> CLPXDotProductEstimate:
     """One sum of unsigned products with deferred relinearization.
 
@@ -1219,7 +1228,8 @@ def estimate_clpx_dot_product(
     one final relinearization. Also reserve this amount in the reverse
     input. Both the scale and this allowance are modeling assumptions.
     phase_delta bounds an additional normalized coefficient perturbation
-    after accumulation. With prefix=True reverse_rms refers to lvl1.
+    after accumulation. With prefix=True reverse_rms is the lvl1
+    PBS scale before output restoration at the given feedback depth.
     The signed decoder combines adjacent coefficients
     with absolute weights 1 and b. The reverse input uses the raw bound.
     """
@@ -1248,8 +1258,11 @@ def estimate_clpx_dot_product(
     bias = fixed / ring.q + phase_delta
     if prefix:
         count = bits
-        reverse, envelope = prefix_reverse(bits, variance, bias, reverse_rms)
+        reverse, envelope = prefix_reverse(
+            bits, variance, bias, reverse_rms, feedback_bits=feedback_bits)
     else:
+        if feedback_bits != 1:
+            raise ValueError("weighted feedback requires prefix=True")
         count, _, reverse, envelope = _paired_reverse(bits, variance, reverse_rms, bias)
     return CLPXDotProductEstimate(
         bits, 2 * validbit * terms, count, variance, forward, decoder, reverse,
@@ -1295,13 +1308,13 @@ def estimate_clpx_matrix_product(
     *, rows: int, inner: int, cols: int, validbit: int = 64, w: int = 24,
     lanes: int = 8, shared: bool = True, coherent: bool = True,
     forward_rms: float | None = None, reverse_rms: float | None = None,
-    phase_delta: float = 0.0, prefix: bool = False,
+    phase_delta: float = 0.0, prefix: bool = False, feedback_bits: int = 1,
 ) -> CLPXMatrixProductEstimate:
     """Pack each input once and evaluate one deferred dot product per cell."""
     entry = estimate_clpx_dot_product(
         terms=inner, validbit=validbit, w=w, lanes=lanes, shared=shared,
         coherent=coherent, forward_rms=forward_rms, reverse_rms=reverse_rms,
-        phase_delta=phase_delta, prefix=prefix)
+        phase_delta=phase_delta, prefix=prefix, feedback_bits=feedback_bits)
     return aggregate_clpx_matrix(rows=rows, cols=cols, entry=entry)
 
 
