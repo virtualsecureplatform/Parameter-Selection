@@ -12,6 +12,7 @@ from python.noiseestimation.clpx import (
     estimate_switched_product,
     estimate_paired_product,
     estimate_clpx_dot_product,
+    estimate_clpx_refresh_chain,
     estimate_radix4_product,
     estimate_clpx_matrix_product,
     estimate_clpx_to_tlwes,
@@ -171,6 +172,21 @@ class CLPXNoiseTest(unittest.TestCase):
         self.assertEqual(eight.coefficient_variance, 64*one.coefficient_variance)
         self.assertEqual(estimate_radix4_product(terms=8, coherent=False).coefficient_variance,
                          8*one.coefficient_variance)
+
+    def test_clpx_refresh_chain(self):
+        cfg = dict(forward_rms=4.73e-9, reverse_rms=.001346)
+        one = estimate_clpx_refresh_chain(factors=2, **cfg)
+        self.assertEqual(one.refresh_pbs, 0)
+        ref = estimate_clpx_dot_product(terms=1, prefix=True, **cfg)
+        self.assertAlmostEqual(one.pipeline_log2_failure, ref.pipeline_log2_failure)
+        for n, tree, expected in ((3, False, 128), (4, True, 256), (4, False, 320)):
+            est = estimate_clpx_refresh_chain(factors=n, balanced=tree, **cfg)
+            self.assertEqual((est.forward_pbs, est.refresh_pbs, est.reverse_pbs),
+                             (64*n, expected, 64*n))
+            self.assertLess(est.pipeline_log2_failure, -64)
+        for cfg in (dict(factors=1), dict(factors=33), dict(places=23), dict(balanced=True)):
+            with self.assertRaises(ValueError):
+                estimate_clpx_refresh_chain(**cfg)
 
     def test_prefix_reverse(self):
         one, env = prefix_reverse(1, 0)

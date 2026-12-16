@@ -1369,3 +1369,84 @@ def estimate_radix4_product(
     return CLPXDotProductEstimate(
         width, 64*terms, width, variance, forward, decoder, reverse,
         _union_log2([forward, decoder, reverse]), envelope)
+
+
+@dataclass(frozen=True)
+class CLPXRefreshEstimate:
+    output_bits: int
+    forward_pbs: int
+    refresh_pbs: int
+    reverse_pbs: int
+    forward_log2_failure: float
+    refresh_log2_failure: float
+    reverse_log2_failure: float
+    pipeline_log2_failure: float
+    conditional_switch_log2_failure: float
+
+
+def estimate_clpx_refresh_chain(
+    *, factors: int = 3, balanced: bool = False, places: int = 24,
+    rotation=None, forward_rms: float | None = None, reverse_rms: float | None = None,
+) -> CLPXRefreshEstimate:
+    """64-bit switched factors, fused CLPX refresh at each internal edge.
+
+    Assume correct refresh decisions restore the initial per-coefficient
+    variance bound. Use the full diagonal weight at all widths. Conditional
+    estimates cover refresh and final prefix decisions given valid input
+    residues and marginal tails, excluding original forward decisions.
+    """
+    if type(factors) is not int or factors < 2:
+        raise ValueError("expected at least two factors")
+    if balanced and factors & (factors-1):
+        raise ValueError("balanced tree needs a power of two factors")
+    p = default_params
+    ring = p.SS2CLPXlvl2param
+    if places not in (24, 26) or 64*factors > ring.n:
+        raise ValueError("expected a 24/26-place chain fitting the ring")
+    if rotation is None:
+        rotation = p.CLPX2TFHElvlh2param
+    if (rotation.domainP is not p.lvlhalfparam or rotation.targetP.n != ring.n
+            or rotation.targetP.q != ring.q):
+        raise ValueError("incompatible rotation key")
+    # Full overlaps only. A longer packed number adds positions, not
+    # overlapping terms per position.
+    lengths = [4 if j < places-24 else 3 for j in range(8)]
+    weight = sum(4**r for length in lengths for r in range(length))
+    lut = _screen_pbs_variance(rotation, forward_rms) / ring.q**2
+    packed = annihilatecalc(ring, ring.q**2 * (weight*lut + 4.**(-places-1)))
+    bias = .25 - paper_clpx_fixed_noise_threshold(P=ring)/ring.q
+    q1, qh = p.lvl1param.q, p.lvlhalfparam.q
+    high = identity_key_switch_variance(p.lvl21param)/q1**2
+    low = identity_key_switch_variance(p.lvl1hparam)/qh**2
+    addr = address_variance(rotation, 8)/qh**2
+    forward = _failure_log2(1/8, addr + identity_key_switch_variance(
+        p.lvl1hparam, p.lvl1param.σ)/qh**2, 64*factors)
+    stages = ([(64*2**i, 64*2**i, factors >> (i+1))
+               for i in range(factors.bit_length()-1)] if balanced else
+              [(64*i, 64, 1) for i in range(1, factors)])
+    refresh, decoder, conditional = [], [], []
+    count = 0
+    for lhs, rhs, copies in stages:
+        width = lhs+rhs
+        variance = paper_clpx_multiplication_variance(packed, packed, lhs, rhs, P=ring)
+        src = variance/ring.q**2
+        decoder.append(_failure_log2(.25-bias, 9*src, copies*width))
+        if width == 64*factors:
+            reverse, env = prefix_reverse(width, variance, bias, reverse_rms)
+            conditional.append(env.conditional_log2_failure)
+            break
+        count += copies*width
+        # The final lane supplies +/-1/32, scaled by four for feedback.
+        base = 4*src + high + low + addr
+        radius = 1/8 - 2*bias
+        refresh.extend((_failure_log2(radius, base, copies),
+                        _failure_log2(radius, base+16*lut, copies*(width-1))))
+        slack = radius - 2/ring.q - 1/q1 - 2/qh - 4/ring.q
+        slope = (2*math.sqrt(src) + math.sqrt(high) + math.sqrt(low)
+                 + math.sqrt(addr) + 4*math.sqrt(lut))
+        cutoff = .99*max(0., slack/slope)
+        # Input, two key switches, rounded address and a feedback-lane error.
+        conditional.append(math.log2(2*5*copies*width) - cutoff**2/(2*math.log(2)))
+    return CLPXRefreshEstimate(
+        width, 64*factors, count, width, forward, _union_log2(refresh), reverse,
+        _union_log2([forward, *decoder, *refresh, reverse]), _union_log2(conditional))
