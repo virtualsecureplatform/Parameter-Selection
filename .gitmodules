@@ -4,3 +4,6 @@
 [submodule "python/Geometric-LWE-Estimator"]
 	path = python/Geometric-LWE-Estimator
 	url = https://github.com/hunterkipt/Geometric-LWE-Estimator.git
+[submodule "lean/FormalProof4FHE"]
+	path = lean/FormalProof4FHE
+	url = https://github.com/virtualsecureplatform/FormalProof4FHE.git

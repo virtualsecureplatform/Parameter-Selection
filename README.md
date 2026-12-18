@@ -1,6 +1,19 @@
 # Parameter-Selection
 To determine TFHE's parameter, run lwe-estimator.
 
+## Lean checker for one Boolean PBS
+
+The [Lean checker](lean/FormalProof4FHE/docs/PBSCheck.md) verifies a
+per-bootstrap error budget for conventional TFHEpp bootstrapping.
+From `lean/FormalProof4FHE`, run `scripts/pbs-check search tfhepp 40 fresh rn45`.
+For `2^-40` this selects 8 switching rows of 2 bits and 3 gadget levels of
+8 bits. Use `--tfhepp-proof` before `search` to check the local transform
+coefficients and export a replayable proof for the Lean word program
+under ideal sampling. For the stronger goal of restoring a phase error
+below 1/90 of a turn, use `--radius 90` before `search`. It selects
+`4 4 7 4` under independent evaluation-key errors for that call.
+Cryptographic security requires separate assessment.
+
 ## Running the Python scripts
 
 Most legacy scripts under `python/` require SageMath and the lattice-estimator.
