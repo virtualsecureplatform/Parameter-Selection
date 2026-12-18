@@ -24,6 +24,18 @@ may be fixed. No accumulated noise law is required. The certificate
 checks the local FFT table. Realizing the primitive laws with the C++
 sampler and reusing a noisy bootstrapping key require separate analysis.
 
+The [stock two-input proof](lean/FormalProof4FHE/docs/PBSCheck.md#stock-nand-and-xor)
+covers NAND and XOR on two independent fresh encryptions. Run
+`scripts/pbs-check stock nand` or `scripts/pbs-check stock xor` in
+the Lean directory. For stock sampled secrets, masks and primitive
+errors, a single `2^-40` budget covers both gates on the same two
+ciphertexts and evaluation key. The probability of a wrong bit or
+an extracted TLWE phase distance of at least `1/32` turn is at most
+`2^-41` per gate. The inclusive maximum on success is 134,217,727 word
+units. Use
+`scripts/pbs-check --tfhepp-proof stock xor` to export the Lean theorem
+with the local TFHEpp transform table.
+
 For the [Gaussian variance model](lean/FormalProof4FHE/docs/PBSCheck.md#gaussian-variance-checker),
 run `scripts/pbs-check --proof normal tfhepp 40 fresh`. The stock
 parameters pass under explicit Gaussian tail assumptions for the address
