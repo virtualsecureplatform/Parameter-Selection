@@ -30,8 +30,8 @@ covers NAND and XOR on two independent fresh encryptions. Run
 the Lean directory. For stock sampled secrets, masks and primitive
 errors, a single `2^-40` budget covers both gates on the same two
 ciphertexts and evaluation key. The probability of a wrong bit or
-an extracted TLWE phase distance of at least `1/32` turn is at most
-`2^-41` per gate. The inclusive maximum on success is 134,217,727 word
+an extracted TLWE phase distance of at least `1/40` turn is at most
+`2^-41` per gate. The inclusive maximum on success is 107,374,182 word
 units. Use
 `scripts/pbs-check --tfhepp-proof stock xor` to export the Lean theorem
 with the local TFHEpp transform table.
