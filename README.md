@@ -16,10 +16,13 @@ Cryptographic security requires separate assessment.
 
 For unchanged stock parameters `7 2 3 6`, run `scripts/pbs-check --tfhepp-proof stock`.
 The [stock theorem](lean/FormalProof4FHE/docs/PBSCheck.md#stock-parameters-without-gaussian-accumulated-noise)
-proves a conditional `2^-40` bound for one fresh PBS without a Gaussian
-accumulated error assumption. It requires independent error words,
-an independent setup, a mask law and a weighted second-moment budget
-for the projected CMUX rounding errors.
+proves a `2^-40` bound for one fresh Boolean PBS in the Lean word model.
+It derives both rounding tails from independent uniform 32-bit shared
+prefix and bootstrapping-key mask words, independent of the certified
+input and key error words. The secret, suffix masks and switching masks
+may be fixed. No accumulated noise law is required. The certificate
+checks the local FFT table. Realizing the primitive laws with the C++
+sampler and reusing a noisy bootstrapping key require separate analysis.
 
 For the [Gaussian variance model](lean/FormalProof4FHE/docs/PBSCheck.md#gaussian-variance-checker),
 run `scripts/pbs-check --proof normal tfhepp 40 fresh`. The stock
