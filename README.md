@@ -14,6 +14,19 @@ below 1/90 of a turn, use `--radius 90` before `search`. It selects
 `4 4 7 4` under independent evaluation-key errors for that call.
 Cryptographic security requires separate assessment.
 
+For unchanged stock parameters `7 2 3 6`, run `scripts/pbs-check --tfhepp-proof stock`.
+The [stock theorem](lean/FormalProof4FHE/docs/PBSCheck.md#stock-parameters-without-gaussian-accumulated-noise)
+proves a conditional `2^-40` bound for one fresh PBS without a Gaussian
+accumulated error assumption. It requires independent error words,
+an independent setup, a mask law and a weighted second-moment budget
+for the projected CMUX rounding errors.
+
+For the [Gaussian variance model](lean/FormalProof4FHE/docs/PBSCheck.md#gaussian-variance-checker),
+run `scripts/pbs-check --proof normal tfhepp 40 fresh`. The stock
+parameters pass under explicit Gaussian tail assumptions for the address
+and output errors. The default adds zero FFT variance and reserves zero
+bias. These assumptions need separate justification for TFHEpp.
+
 ## Running the Python scripts
 
 Most legacy scripts under `python/` require SageMath and the lattice-estimator.
