@@ -64,6 +64,15 @@ dependent histories by counting switch masks. A repeated labeled rotation
 code certifies all future steps of a safe repeated-operand chain.
 The general `2^-40` target remains open.
 
+The [per-gate ancestry check](lean/FormalProof4FHE/docs/PBSCheck.md#checking-each-gate-by-its-ancestors)
+allows arbitrary circuit width. For every gate, it proves the
+`2^-40` local bound at radius `1/48` if the gate is shallow or its
+reduced ancestor list passes the branching test through 847 gates.
+Lean checks that pruning unrelated instructions and sharing repeated
+NANDs in either operand order preserve the actual ciphertexts.
+The joint bound covers all reads and outputs. An integer cost of at
+most 959 for an accepted circuit fits one `2^-40` budget.
+
 For [branching circuits through 847 gates](lean/FormalProof4FHE/docs/PBSCheck.md#branching-circuits-through-847-gates),
 the same `G / 2^43` bound at radius `1/48` holds if each gate is the
 first reader of at least one of its operands. The second operand can
