@@ -109,6 +109,12 @@ $1081/2^{200}$, or $545/2^{200}$ for a repeated operand, on nonzero
 level-1 keys. Transferring this calculation to states selected by a
 long shared-key computation remains a separate step.
 
+[Combining both costs at the sampled secret weights](lean/FormalProof4FHE/docs/PBSCheck.md#averaging-the-address-and-rotation-costs-on-the-same-secret)
+sharpens these address bounds to $2^{-236}$ for two fixed states
+and $2^{-237}$ for a repeated state. Including the zero-request and
+rotation costs gives $2^{-197}$ at $1/42$ on the uniform reference
+states. The corresponding bound at $1/48$ is $2^{-143}$.
+
 The [tunable signed moment](lean/FormalProof4FHE/docs/PBSCheck.md#choosing-the-signed-moment-and-energy-cutoff-together)
 reduces the reference rotation risk to $2^{-183}$ at $1/42$ turn,
 $2^{-163}$ at $1/44$ and $2^{-132}$ at $1/48$. The cutoff covers both
