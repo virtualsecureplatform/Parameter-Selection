@@ -78,6 +78,11 @@ The second checks repeated self-NANDs at $1/66$ turn and $2^{-40}$
 per gate. Use `--tfhepp-proof` before either command name to export
 a checked theorem with local transform coefficients.
 
+[The signed address bound](lean/FormalProof4FHE/docs/PBSCheck.md#joint-signed-address-check)
+retains the phase change modulo one and the exact signed sum of the
+discarded bits. For two inputs within $1/42$ turn its reference alert
+probability is at most $2^{-118}$. The adaptive comparison cost is explicit.
+
 [The last rotation request](lean/FormalProof4FHE/docs/PBSCheck.md#comparing-the-last-rotation-request)
 has a verified reference tail of $2^{-123}$ at $1/42$ turn and $2^{-95}$
 at $1/48$. Using these for unrestricted circuits still requires a bound
