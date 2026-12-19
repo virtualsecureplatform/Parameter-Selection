@@ -61,6 +61,11 @@ without extra ciphertexts, Lean proves a partial renewal bound at radius
 `1/42` turn. Rounding exceptions outside the linear test and tails of reused
 row errors still need bounds to certify `2^-40` per gate.
 
+For [three conventional NANDs](lean/FormalProof4FHE/docs/PBSCheck.md#three-conventional-nands-with-one-key),
+Lean bounds each child at `2^-41` with radius `1/44` under a single shared key.
+The parent at radius `1/42` no longer needs the linear history test.
+The all-zero switch-digit case and adaptive row errors remain open.
+
 For the [Gaussian variance model](lean/FormalProof4FHE/docs/PBSCheck.md#gaussian-variance-checker),
 run `scripts/pbs-check --proof normal tfhepp 40 fresh`. The stock
 parameters pass under explicit Gaussian tail assumptions for the address
