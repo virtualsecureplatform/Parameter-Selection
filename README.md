@@ -78,6 +78,15 @@ The second checks repeated self-NANDs at $1/66$ turn and $2^{-40}$
 per gate. Use `--tfhepp-proof` before either command name to export
 a checked theorem with local transform coefficients.
 
+[Arbitrary wiring through 265 NAND gates](lean/FormalProof4FHE/docs/PBSCheck.md#arbitrary-wiring-through-265-distinct-gates)
+uses one shared key. For each fixed program and input pattern the
+probability of any incorrect gate bit or phase error outside a strict
+$1/66$ turn is at most $G/2^{40}$ for $G$ gates. This includes repeated
+operands, fan-out and reconvergence. An 18-gate two-bit adder with
+carry has a checked arithmetic specification and a **single** $2^{-40}$
+budget over its entire execution at $1/64$ turn. No independence between
+intermediate coefficients is required.
+
 [Reconvergent NAND circuits](lean/FormalProof4FHE/docs/PBSCheck.md#reconvergence-through-a-shared-output)
 include the standard four-NAND XOR on two primary inputs and a
 four-gate circuit reusing a single input. A single $2^{-40}$ budget
