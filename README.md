@@ -74,6 +74,10 @@ For [four repeated NANDs](lean/FormalProof4FHE/docs/PBSCheck.md#four-successive-
 the joint bound is `3 / 2^41`. A three-way dependence forces one query
 to have at least 920 zero switch digits, an event bounded by translating
 the existing ring masks.
+For [longer chains](lean/FormalProof4FHE/docs/PBSCheck.md#continuing-a-certified-prefix)
+the remaining event starts at gate five. For general circuits with
+`F` instructions reading earlier outputs, the tighter charge is
+`(1025 + 4922*G + 9842*F) / 2^54` plus the unresolved probability.
 
 For [three conventional NANDs](lean/FormalProof4FHE/docs/PBSCheck.md#three-conventional-nands-with-one-key),
 Lean bounds each child at `2^-41` with radius `1/44` under a single shared key.
