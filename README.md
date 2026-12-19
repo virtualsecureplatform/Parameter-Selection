@@ -64,6 +64,13 @@ dependent histories by counting switch masks. A repeated labeled rotation
 code certifies all future steps of a safe repeated-operand chain.
 The general `2^-40` target remains open.
 
+The [branching NAND checker](lean/FormalProof4FHE/docs/PBSCheck.md#signed-shifts-on-branching-programs)
+combines the signed-shift estimate with the earlier circuit tests.
+It checks each gate or its reduced ancestor program, with a sufficient
+wiring condition through 2,502 gates per reduced program and no global
+width bound. For rejected programs Lean isolates three possible kinds
+of first failure under the original shared-key sampling law.
+
 The [two-operand renewal theorem](lean/FormalProof4FHE/docs/PBSCheck.md#two-bootstrapped-operands-through-2514-gates)
 certifies strict `1/55` turn and joint risk `G / 2^40` through
 2,514 gates whenever each gate after the first reads the latest
