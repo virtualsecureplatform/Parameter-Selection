@@ -64,6 +64,12 @@ dependent histories by counting switch masks. A repeated labeled rotation
 code certifies all future steps of a safe repeated-operand chain.
 The general `2^-40` target remains open.
 
+The [limits of full-history conditioning](lean/FormalProof4FHE/docs/PBSCheck.md#how-long-can-full-history-conditioning-work)
+are also formalized. No more than 6,304 full-history stride-four
+shifts can pass. Lean separately bounds how long near-uniform
+conditional angle vectors can persist. Neither limit gives a lower
+bound on the probability of incorrect decryption.
+
 The [branching NAND checker](lean/FormalProof4FHE/docs/PBSCheck.md#signed-shifts-on-branching-programs)
 combines the signed-shift estimate with the earlier circuit tests.
 It checks each gate or its reduced ancestor program, with a sufficient
