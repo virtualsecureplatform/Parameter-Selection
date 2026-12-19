@@ -118,6 +118,11 @@ Two self-NANDs on each of two encrypted bits and one final NAND meet
 a joint bound of 2⁻⁵¹ at 1/42 turn, or 2⁻⁴⁴ at 1/44 turn. The longer
 branch tests remain conditional.
 
+[Using polynomial energies in the FFT estimate](lean/FormalProof4FHE/docs/PBSCheck.md#bounding-the-sum-of-cmux-errors-by-polynomial-energy)
+reduces the total mask rounding allowance over 630 steps from
+8,190 to 3,200 word units on the retained paths. The additional
+mask-table exception costs at most $2^{-896}$ once per key.
+
 [Grouping earlier mask relations](lean/FormalProof4FHE/docs/PBSCheck.md#grouping-relations-for-arbitrary-nand-wiring)
 covers 960 distinct NANDs with arbitrary wiring under one key.
 At $1/67$ turn the joint bound for all 960 is $2^{-41}$.
