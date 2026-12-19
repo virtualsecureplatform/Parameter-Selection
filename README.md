@@ -63,8 +63,10 @@ row errors still need bounds to certify `2^-40` per gate.
 
 For [three conventional NANDs](lean/FormalProof4FHE/docs/PBSCheck.md#three-conventional-nands-with-one-key),
 Lean bounds each child at `2^-41` with radius `1/44` under a single shared key.
-The parent at radius `1/42` no longer needs the linear history test.
-The all-zero switch-digit case and adaptive row errors remain open.
+At radius `1/42`, the joint probability of parent renewal failure and
+at least one nonzero switch digit is at most `2^-40`. Lean accounts for
+adaptive reuse of both row tables on that branch. Rounding and blind-rotation
+exceptions when every parent switch digit vanishes remain open.
 
 For the [Gaussian variance model](lean/FormalProof4FHE/docs/PBSCheck.md#gaussian-variance-checker),
 run `scripts/pbs-check --proof normal tfhepp 40 fresh`. The stock
