@@ -96,6 +96,12 @@ reduces the first scaled merger cost to 8,357. For a self-NAND chain of
 $g+2$ gates this leaves a sufficient allowance of $29981+21624g$ for
 the weighted sum of later mergers at $1/48$ turn.
 
+For [two fixed rotation states](lean/FormalProof4FHE/docs/PBSCheck.md#accounting-for-the-actual-errors-of-two-previous-rotations)
+the address risk with accurate operands and an active request is at most
+$1081/2^{200}$, or $545/2^{200}$ for a repeated operand, on nonzero
+level-1 keys. Transferring this calculation to states selected by a
+long shared-key computation remains a separate step.
+
 [Verified stock NAND renewal at $1/72$ turn](lean/FormalProof4FHE/docs/PBSCheck.md#thirteen-unit-cmux-bound-and-172-renewal)
 bounds any failure among $G$ outputs by $G/2^{40}$ through 605 distinct
 gates with arbitrary wiring, or by $G/2^{41}$ through 4,933 linked
