@@ -64,6 +64,16 @@ dependent histories by counting switch masks. A repeated labeled rotation
 code certifies all future steps of a safe repeated-operand chain.
 The general `2^-40` target remains open. The first layer is certified even with repeated inputs.
 
+The [aggregate energy proof](lean/FormalProof4FHE/docs/PBSCheck.md#a-148-turn-guarantee-for-four-repeated-nands)
+certifies the input and all four successive self-NAND outputs at a strict
+`1/48`-turn radius with joint failure probability at most `5 / 2^44`.
+The same key and ciphertexts are reused. For arbitrary wiring the
+corresponding bound is `2^-44 + 2^-630 + I * 2^-80 + G * 2^-45` plus the
+probability of a first failure outside the translation tests, where
+`I` is the number of primary inputs. This stronger radius uses exact
+secret-weight counts and a bound on total squared gadget digits over all
+630 rounds for both mask and body.
+
 For [three repeated NANDs](lean/FormalProof4FHE/docs/PBSCheck.md#third-repeated-nand-under-the-same-key)
 starting with one encrypted bit, Lean proves a single `2^-40` failure
 budget for the input and all three outputs at radius `1/42`. Each gate
@@ -71,12 +81,12 @@ reads the same operand twice. All three gates use one shared key.
 The proof bounds the earlier parent-mask remainder using a parity
 constraint on the difference of two shared-table ring masks.
 For [four repeated NANDs](lean/FormalProof4FHE/docs/PBSCheck.md#four-successive-repeated-nands)
-the joint bound is `3 / 2^41`. A three-way dependence forces one query
+the earlier `1/42` proof gives a joint bound of `3 / 2^41`. A three-way dependence forces one query
 to have at least 920 zero switch digits, an event bounded by translating
 the existing ring masks.
 For [longer chains](lean/FormalProof4FHE/docs/PBSCheck.md#continuing-a-certified-prefix)
 the remaining event starts at gate five. For general circuits with
-`F` instructions reading earlier outputs, the tighter charge is
+`F` instructions reading earlier outputs, the `1/42` counting bound is
 `(1025 + 4922*G + 9842*F) / 2^54` plus the unresolved probability.
 
 For [three conventional NANDs](lean/FormalProof4FHE/docs/PBSCheck.md#three-conventional-nands-with-one-key),
