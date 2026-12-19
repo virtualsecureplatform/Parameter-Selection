@@ -30,11 +30,13 @@ covers NAND and XOR on two independent fresh encryptions. Run
 the Lean directory. For stock sampled secrets, masks and primitive
 errors, a single `2^-40` budget covers both gates on the same two
 ciphertexts and evaluation key. The probability of a wrong bit or
-an extracted TLWE phase distance of at least `1/40` turn is at most
-`2^-41` per gate. The inclusive maximum on success is 107,374,182 word
+an extracted TLWE phase distance of at least `1/44` turn is at most
+`2^-41` per gate. The inclusive maximum on success is 97,612,893 word
 units. Use
 `scripts/pbs-check --tfhepp-proof stock xor` to export the Lean theorem
-with the local TFHEpp transform table.
+with the local TFHEpp transform table. For a fixed secret,
+`scripts/pbs-check stock-key LOW HIGH D` checks a joint radius below
+`1/D` using the exact nonzero counts for the binary prefix and full key.
 
 For the [Gaussian variance model](lean/FormalProof4FHE/docs/PBSCheck.md#gaussian-variance-checker),
 run `scripts/pbs-check --proof normal tfhepp 40 fresh`. The stock
