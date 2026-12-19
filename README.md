@@ -78,7 +78,7 @@ The second checks repeated self-NANDs at $1/66$ turn and $2^{-40}$
 per gate. Use `--tfhepp-proof` before either command name to export
 a checked theorem with local transform coefficients.
 
-[Arbitrary wiring through 265 NAND gates](lean/FormalProof4FHE/docs/PBSCheck.md#arbitrary-wiring-through-265-distinct-gates)
+[Arbitrary wiring through 604 NAND gates](lean/FormalProof4FHE/docs/PBSCheck.md#arbitrary-wiring-through-604-distinct-gates)
 uses one shared key. For each fixed program and input pattern the
 probability of any incorrect gate bit or phase error outside a strict
 $1/66$ turn is at most $G/2^{40}$ for $G$ gates. This includes repeated
