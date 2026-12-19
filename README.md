@@ -109,6 +109,12 @@ $1081/2^{200}$, or $545/2^{200}$ for a repeated operand, on nonzero
 level-1 keys. Transferring this calculation to states selected by a
 long shared-key computation remains a separate step.
 
+[Charging excess state mass once](lean/FormalProof4FHE/docs/PBSCheck.md#charging-excess-state-mass-once-in-a-self-nand-chain)
+weakens the sufficient terminal coincidence test for all self-NAND
+chain lengths to $2^{-6813}$ at $1/42$ turn, or $2^{-6867}$ at
+$1/48$. The more general excess test also tolerates some unusually
+large state classes. The long-time bounds remain open.
+
 [Combining both costs at the sampled secret weights](lean/FormalProof4FHE/docs/PBSCheck.md#averaging-the-address-and-rotation-costs-on-the-same-secret)
 sharpens these address bounds to $2^{-236}$ for two fixed states
 and $2^{-237}$ for a repeated state. Including the zero-request and
