@@ -64,6 +64,14 @@ dependent histories by counting switch masks. A repeated labeled rotation
 code certifies all future steps of a safe repeated-operand chain.
 The general `2^-40` target remains open.
 
+The [joint signed error estimate](lean/FormalProof4FHE/docs/PBSCheck.md#joint-concentration-at-155-turn)
+tightens stock NAND renewal to `1/55` turn with a `2^-40` local
+budget. The two input radii may each be below `1/42`. The proof
+applies when the branching check passes through the selected gate,
+or on its reduced ancestor list, with at most 847 entries.
+It combines row error and gadget rounding under the original key
+draw and accounts for the shared secret weights.
+
 The [per-gate ancestry check](lean/FormalProof4FHE/docs/PBSCheck.md#checking-each-gate-by-its-ancestors)
 allows arbitrary circuit width. For every gate, it proves the
 `2^-40` local bound at radius `1/48` if the gate is shallow or its
