@@ -64,6 +64,13 @@ dependent histories by counting switch masks. A repeated labeled rotation
 code certifies all future steps of a safe repeated-operand chain.
 The general `2^-40` target remains open.
 
+The [two-operand renewal theorem](lean/FormalProof4FHE/docs/PBSCheck.md#two-bootstrapped-operands-through-2514-gates)
+certifies strict `1/55` turn and joint risk `G / 2^40` through
+2,514 gates whenever each gate after the first reads the latest
+output. Its second operand may be any register. The local
+`2^-40` bound with both operands inside `1/55` holds through gate
+2,502. Lean checks the all-self and two-latest-register chains.
+
 The [signed switching proof](lean/FormalProof4FHE/docs/PBSCheck.md#signed-switching-patterns-through-2513-self-nands)
 extends conventional self-NAND chains using a single shared key.
 At strict `1/48` turn it gives the local `2^-40` guarantee through
