@@ -64,6 +64,13 @@ dependent histories by counting switch masks. A repeated labeled rotation
 code certifies all future steps of a safe repeated-operand chain.
 The general `2^-40` target remains open.
 
+The [signed switching proof](lean/FormalProof4FHE/docs/PBSCheck.md#signed-switching-patterns-through-2513-self-nands)
+extends conventional self-NAND chains using a single shared key.
+At strict `1/48` turn it gives the local `2^-40` guarantee through
+2,502 gates. The joint probability of any miss is at most
+`G / 2^40` through 2,513 gates. The proof counts signed digit
+patterns even when earlier queries are linearly dependent.
+
 The [primary-pair proof](lean/FormalProof4FHE/docs/PBSCheck.md#cycles-among-primary-pairs)
 handles cycles in an initial block of distinct encrypted input
 pairs. One `2^-50` translation-loss term covers the block through
