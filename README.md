@@ -68,18 +68,27 @@ For a [numbered shared-key NAND circuit](lean/FormalProof4FHE/docs/PBSCheck.md#c
 run the following commands in `lean/FormalProof4FHE`.
 
 ```sh
-scripts/pbs-check stock-circuit 75 joint 2 0,1 0,2 1,2 3,4
-scripts/pbs-check stock-chain self 5173
-scripts/pbs-check stock-chain self 5111 70 joint
+scripts/pbs-check stock-circuit 81 joint 2 0,1 0,2 1,2 3,4
+scripts/pbs-check stock-chain self 5175
+scripts/pbs-check stock-chain self 5117 73 joint
 ```
 
-The first checks all four gates of XOR at $1/75$ turn and $2^{-40}$ jointly. Inputs
+The first checks all four gates of XOR at $1/81$ turn and $2^{-40}$ jointly. Inputs
 are wires 0 and 1 and the results are wires 2 through 5 in order.
-The second checks repeated self-NANDs at $1/76$ turn with a joint
-budget of $5173/2^{40}$. The third uses a single $2^{-40}$ budget
-for 5,111 self-NANDs at $1/70$ turn.
+The second checks repeated self-NANDs at $1/81$ turn with a joint
+budget of $5175/2^{40}$. The third uses a single $2^{-40}$ budget
+for 5,117 self-NANDs at $1/73$ turn.
 Use `--tfhepp-proof` before the command name to export
 a checked theorem with local transform coefficients.
+
+[Lean's shared-key circuit bounds](lean/FormalProof4FHE/docs/PBSCheck.md#tighter-shared-key-nand-bounds-through-182-turn)
+reach $1/82$ turn at $G/2^{40}$ jointly through 1,356 distinct
+arbitrarily wired NANDs or 5,171 linked NANDs. For any total length
+$L$, $L/2^{40}$ suffices at that radius if each gate and its
+ancestors use at most 1,356 distinct requests. One $2^{-40}$ budget
+covers all 1,356 arbitrarily wired NANDs at $1/76$ and the
+18-NAND two-bit adder at $1/79$. Longer dependent histories
+remain open.
 
 [Finite sampling certificates](lean/FormalProof4FHE/docs/PBSCheck.md#counting-failures-for-finite-primitive-draws)
 are available for both circuit commands. With `--tfhepp-proof --masses FILE`,
