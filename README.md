@@ -102,6 +102,11 @@ $1081/2^{200}$, or $545/2^{200}$ for a repeated operand, on nonzero
 level-1 keys. Transferring this calculation to states selected by a
 long shared-key computation remains a separate step.
 
+The [tunable signed moment](lean/FormalProof4FHE/docs/PBSCheck.md#choosing-the-signed-moment-and-energy-cutoff-together)
+reduces the reference rotation risk to $2^{-183}$ at $1/42$ turn,
+$2^{-163}$ at $1/44$ and $2^{-132}$ at $1/48$. The cutoff covers both
+mask and body at all three digit levels.
+
 [Verified stock NAND renewal at $1/72$ turn](lean/FormalProof4FHE/docs/PBSCheck.md#thirteen-unit-cmux-bound-and-172-renewal)
 bounds any failure among $G$ outputs by $G/2^{40}$ through 605 distinct
 gates with arbitrary wiring, or by $G/2^{41}$ through 4,933 linked
