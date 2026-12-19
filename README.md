@@ -116,6 +116,18 @@ arbitrarily wired gates at $1/71$ and 4,933 linked gates at $1/70$.
 The [two-bit adder](lean/FormalProof4FHE/TFHE/PBSRMSExamples.lean)
 has a joint $2^{-40}$ certificate at $1/74$ for all 18 NANDs.
 
+[The first-failure calculation](lean/FormalProof4FHE/docs/PBSCheck.md#working-backward-from-the-first-failure)
+excludes all safe cycles, however many primary draws enter them.
+For all lengths of a self-NAND chain a single signed count over
+predecessors of states leading to a later failure remains open.
+Lean bounds the first two layers directly from the primitive laws.
+
+[An abstract finite-map counterexample](lean/FormalProof4FHE/docs/PBSCheck.md#why-exact-uniform-marginals-and-one-step-collision-bounds-do-not-suffice)
+shows that even exact marginal uniformity at every step and
+near-uniform one-step pair collision bounds cannot justify the
+missing long-time estimate. The example uses an artificial transition.
+TFHEpp correctness at arbitrary depth remains open.
+
 [First mergers under one evaluation key](lean/FormalProof4FHE/docs/PBSCheck.md#first-mergers-in-a-self-nand-chain)
 give another arbitrary-depth self-NAND bound. Lean derives the entry
 probability and reference gate estimates from the primitive draws.
