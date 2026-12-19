@@ -81,6 +81,12 @@ for the same chain at $1/66$ turn.
 Use `--tfhepp-proof` before the command name to export
 a checked theorem with local transform coefficients.
 
+[First mergers under one evaluation key](lean/FormalProof4FHE/docs/PBSCheck.md#first-mergers-in-a-self-nand-chain)
+give another arbitrary-depth self-NAND bound. Lean derives the entry
+probability and reference gate estimates from the primitive draws.
+The outstanding quantity counts when two primary inputs with the
+same bit first reach equal rotation states under that key.
+
 [Verified stock NAND renewal at $1/72$ turn](lean/FormalProof4FHE/docs/PBSCheck.md#thirteen-unit-cmux-bound-and-172-renewal)
 bounds any failure among $G$ outputs by $G/2^{40}$ through 605 distinct
 gates with arbitrary wiring, or by $G/2^{41}$ through 4,933 linked
