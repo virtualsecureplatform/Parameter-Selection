@@ -78,6 +78,12 @@ The second checks repeated self-NANDs at $1/66$ turn and $2^{-40}$
 per gate. Use `--tfhepp-proof` before either command name to export
 a checked theorem with local transform coefficients.
 
+[Pooling first visits](lean/FormalProof4FHE/docs/PBSCheck.md#pooling-first-visits-at-arbitrary-depth)
+reduces arbitrary-depth renewal to two explicit frequency bounds on
+the original primitive experiment. The comparison only counts the first
+use of each intended-bit and rotation-code pair. The general bounds
+remain open.
+
 [The signed address bound](lean/FormalProof4FHE/docs/PBSCheck.md#joint-signed-address-check)
 retains the phase change modulo one and the exact signed sum of the
 discarded bits. For two inputs within $1/42$ turn its reference alert
