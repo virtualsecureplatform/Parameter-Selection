@@ -64,6 +64,12 @@ dependent histories by counting switch masks. A repeated labeled rotation
 code certifies all future steps of a safe repeated-operand chain.
 The general `2^-40` target remains open.
 
+The [primary-pair proof](lean/FormalProof4FHE/docs/PBSCheck.md#cycles-among-primary-pairs)
+handles cycles in an initial block of distinct encrypted input
+pairs. One `2^-50` translation-loss term covers the block through
+1,094 pairs. The eleven-gate circuit using all six unordered pairs
+on three inputs passes at `1/55` turn within one `2^-40` budget.
+
 The [operand path check](lean/FormalProof4FHE/docs/PBSCheck.md#following-the-two-operands)
 allows dependent queries outside the paths used to certify each
 NAND and its operands. It extends the `1/55` guarantee to a
