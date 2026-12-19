@@ -64,6 +64,14 @@ dependent histories by counting switch masks. A repeated labeled rotation
 code certifies all future steps of a safe repeated-operand chain.
 The general `2^-40` target remains open.
 
+The [stock NAND circuit check](lean/FormalProof4FHE/docs/PBSCheck.md#stock-circuits-at-155-turn)
+certifies correct decoding and a signed phase error of at most
+78,090,314 word units modulo `2^32` at every gate. This is exactly
+strict `1/55` turn. The joint risk is at most `G / 2^40` for any
+width if each reduced ancestor list passes the branching check
+through 847 gates. A direct branching check gives `G / 2^42`.
+The nine-gate reconvergent example fits one `2^-40` budget.
+
 The [joint signed error estimate](lean/FormalProof4FHE/docs/PBSCheck.md#joint-concentration-at-155-turn)
 tightens stock NAND renewal to `1/55` turn with a `2^-40` local
 budget. The two input radii may each be below `1/42`. The proof
