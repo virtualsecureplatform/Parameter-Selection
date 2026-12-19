@@ -74,11 +74,12 @@ probability of a first failure outside the translation tests, where
 secret-weight counts and a bound on total squared gadget digits over all
 630 rounds for both mask and body.
 
-For [repeated NAND chains](lean/FormalProof4FHE/docs/PBSCheck.md#shifting-by-four-in-a-repeated-operand-chain)
-of length `d+4`, the `1/48` result charges `(4995 + 4608*d) / 2^54`
-plus the remaining probability. The new test only needs to translate
-a switch mask in steps of four. It permits arbitrary correlations
-between the two lowest bits.
+For [five successive self-NANDs](lean/FormalProof4FHE/docs/PBSCheck.md#five-successive-repeated-nands),
+the joint failure probability at radius `1/48` is at most
+`11651 / 2^54 < 2^-40`. The fifth step uses signed switch rows
+modulo eight and a translation in steps of four. For chains of length
+`d+5`, the bound is `(11651 + 4608*d) / 2^54` plus a remaining
+probability starting at gate six.
 
 For [three repeated NANDs](lean/FormalProof4FHE/docs/PBSCheck.md#third-repeated-nand-under-the-same-key)
 starting with one encrypted bit, Lean proves a single `2^-40` failure
@@ -91,7 +92,7 @@ the earlier `1/42` proof gives a joint bound of `3 / 2^41`. A three-way dependen
 to have at least 920 zero switch digits, an event bounded by translating
 the existing ring masks.
 For [longer chains](lean/FormalProof4FHE/docs/PBSCheck.md#continuing-a-certified-prefix)
-the remaining event starts at gate five. For general circuits with
+the earlier `1/42` bound leaves a remaining event starting at gate five. For general circuits with
 `F` instructions reading earlier outputs, the `1/42` counting bound is
 `(1025 + 4922*G + 9842*F) / 2^54` plus the unresolved probability.
 
