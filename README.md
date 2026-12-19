@@ -68,14 +68,17 @@ For a [numbered shared-key NAND circuit](lean/FormalProof4FHE/docs/PBSCheck.md#c
 run the following commands in `lean/FormalProof4FHE`.
 
 ```sh
-scripts/pbs-check stock-circuit 65 joint 2 0,1 0,2 1,2 3,4
+scripts/pbs-check stock-circuit 71 joint 2 0,1 0,2 1,2 3,4
 scripts/pbs-check stock-chain self 4933
+scripts/pbs-check stock-chain self 4933 66 joint
 ```
 
-The first checks all four gates of XOR at $2^{-40}$ jointly. Inputs
+The first checks all four gates of XOR at $1/71$ turn and $2^{-40}$ jointly. Inputs
 are wires 0 and 1 and the results are wires 2 through 5 in order.
-The second checks repeated self-NANDs at $1/66$ turn and $2^{-40}$
-per gate. Use `--tfhepp-proof` before either command name to export
+The second checks repeated self-NANDs at $1/72$ turn with a joint
+budget of $4933/2^{41}$. The third uses a single $2^{-40}$ budget
+for the same chain at $1/66$ turn.
+Use `--tfhepp-proof` before the command name to export
 a checked theorem with local transform coefficients.
 
 [Verified stock NAND renewal at $1/72$ turn](lean/FormalProof4FHE/docs/PBSCheck.md#thirteen-unit-cmux-bound-and-172-renewal)
