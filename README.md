@@ -78,6 +78,14 @@ The second checks repeated self-NANDs at $1/66$ turn and $2^{-40}$
 per gate. Use `--tfhepp-proof` before either command name to export
 a checked theorem with local transform coefficients.
 
+[Verified stock NAND renewal at $1/72$ turn](lean/FormalProof4FHE/docs/PBSCheck.md#thirteen-unit-cmux-bound-and-172-renewal)
+bounds any failure among $G$ outputs by $G/2^{40}$ through 605 distinct
+gates with arbitrary wiring, or by $G/2^{41}$ through 4,933 linked
+gates. The maximum absolute word error on success is 59,652,323.
+One $2^{-41}$ budget covers all 4,933 linked outputs at $1/66$.
+The proof tightens the finite CMUX error to 13 word units and averages
+over the actual shared secret weights.
+
 [One joint budget](lean/FormalProof4FHE/docs/PBSCheck.md#one-joint-budget-for-linked-and-arbitrarily-wired-nands)
 of $2^{-40}$ covers every gate of a 4,933-step linked NAND program
 at $1/61$ turn. With arbitrary wiring it covers 596 distinct gates at
