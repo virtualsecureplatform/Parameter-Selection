@@ -69,7 +69,7 @@ run the following commands in `lean/FormalProof4FHE`.
 
 ```sh
 scripts/pbs-check stock-circuit 65 joint 2 0,1 0,2 1,2 3,4
-scripts/pbs-check stock-chain self 4211
+scripts/pbs-check stock-chain self 4933
 ```
 
 The first checks all four gates of XOR at $2^{-40}$ jointly. Inputs
@@ -86,8 +86,13 @@ case. Lean proves the XOR truth table as well. These results cover
 reconvergence after the first NAND without fresh masks or extra
 encryptions.
 
-[Signed digit counting](lean/FormalProof4FHE/docs/PBSCheck.md#signed-digits-through-4211-gates)
-extends conventional stock NAND to **4,211 linked gates** at a
+The [mask comparison](lean/FormalProof4FHE/docs/PBSCheck.md#counting-mask-patterns-on-the-actual-shared-table)
+uses two executions with the same ring table to bound the probability
+of adaptive signed digit patterns. The proof requires no independence
+between coefficients of a bootstrapped ciphertext.
+
+[Signed digit counting](lean/FormalProof4FHE/docs/PBSCheck.md#signed-digits-through-4933-gates)
+extends conventional stock NAND to **4,933 linked gates** at a
 strict radius of **1/66 turn**. The probability of any wrong bit or
 word error above 65,075,262 across all $G$ outputs is at most
 $G/2^{40}$. The same programs have bounds of $G/2^{41}$ at $1/65$,
