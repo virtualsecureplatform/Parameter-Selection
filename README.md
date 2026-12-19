@@ -112,6 +112,12 @@ now use the tighter costs. At $1/48$ one can allow an average scaled
 cost of 8,191 for later first mergers. Proving this cost or the
 alternative terminal coincidence estimate remains open.
 
+[Joining NAND branches under a shared key](lean/FormalProof4FHE/docs/PBSCheck.md#joining-two-arms-under-one-key)
+gives separate sufficient collision tests for the two branches.
+Two self-NANDs on each of two encrypted bits and one final NAND meet
+a joint bound of 2⁻⁵¹ at 1/42 turn, or 2⁻⁴⁴ at 1/44 turn. The longer
+branch tests remain conditional.
+
 [Verified stock NAND renewal at $1/72$ turn](lean/FormalProof4FHE/docs/PBSCheck.md#thirteen-unit-cmux-bound-and-172-renewal)
 bounds any failure among $G$ outputs by $G/2^{40}$ through 605 distinct
 gates with arbitrary wiring, or by $G/2^{41}$ through 4,933 linked
