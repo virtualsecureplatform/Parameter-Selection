@@ -69,17 +69,23 @@ run the following commands in `lean/FormalProof4FHE`.
 
 ```sh
 scripts/pbs-check stock-circuit 75 joint 2 0,1 0,2 1,2 3,4
-scripts/pbs-check stock-chain self 4933
-scripts/pbs-check stock-chain self 4933 70 joint
+scripts/pbs-check stock-chain self 5173
+scripts/pbs-check stock-chain self 5111 70 joint
 ```
 
 The first checks all four gates of XOR at $1/75$ turn and $2^{-40}$ jointly. Inputs
 are wires 0 and 1 and the results are wires 2 through 5 in order.
 The second checks repeated self-NANDs at $1/76$ turn with a joint
-budget of $4933/2^{41}$. The third uses a single $2^{-40}$ budget
-for the same chain at $1/70$ turn.
+budget of $5173/2^{40}$. The third uses a single $2^{-40}$ budget
+for 5,111 self-NANDs at $1/70$ turn.
 Use `--tfhepp-proof` before the command name to export
 a checked theorem with local transform coefficients.
+
+[The sharper signed-digit count](lean/FormalProof4FHE/docs/PBSCheck.md#linked-gates-through-5176-requests)
+gives $G/2^{40}$ through 5,173 linked NANDs at $1/76$ turn or
+5,176 at $1/75$. These bounds apply to all outputs jointly, with
+one shared key and repeated operands allowed. The separate local
+bound at $1/76$ covers every gate through position 5,113.
 
 [Verified shared-key NAND bounds at $1/76$ turn](lean/FormalProof4FHE/docs/PBSCheck.md#shared-key-nand-certificates-at-176-turn)
 give $G/2^{41}$ for $G\le960$ distinct gates with arbitrary wiring
