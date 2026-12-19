@@ -64,6 +64,14 @@ dependent histories by counting switch masks. A repeated labeled rotation
 code certifies all future steps of a safe repeated-operand chain.
 The general `2^-40` target remains open.
 
+The [signed body and mask proof](lean/FormalProof4FHE/docs/PBSCheck.md#joint-row-mask-and-body-error)
+gives a strict radius of `1/66` turn through 2,512 linked NANDs,
+`1/65` through 2,513 and `1/64` through 2,514. A linked gate reads
+the immediately preceding output and any register, including itself.
+One shared evaluation key suffices. The joint risk for all gate
+outputs is at most `G / 2^40`. The proof averages over the shared
+secret bits directly and retains the realized gadget digits.
+
 The [gadget-energy certificate](lean/FormalProof4FHE/docs/PBSCheck.md#gadget-energy-with-64-offsets-per-digit)
 bounds the total squared digit norm by 1,345,680,000 for each linked
 gate through 2,480, except with probability at most $2^{-61}$ per
