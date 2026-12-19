@@ -38,6 +38,12 @@ with the local TFHEpp transform table. For a fixed secret,
 `scripts/pbs-check stock-key LOW HIGH D` checks a joint radius below
 `1/D` using the exact nonzero counts for the binary prefix and full key.
 
+For [two consecutive stock gates](lean/FormalProof4FHE/docs/PBSCheck.md#two-consecutive-stock-gates),
+the same joint budget and radius hold when the second gate takes a
+fresh left operand and the first output on the right. The proof uses
+independent evaluation keys under the same secret. Reusing the noisy
+evaluation key for feedback still requires a dependence bound.
+
 For the [Gaussian variance model](lean/FormalProof4FHE/docs/PBSCheck.md#gaussian-variance-checker),
 run `scripts/pbs-check --proof normal tfhepp 40 fresh`. The stock
 parameters pass under explicit Gaussian tail assumptions for the address
