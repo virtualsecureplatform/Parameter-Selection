@@ -81,6 +81,12 @@ for 5,111 self-NANDs at $1/70$ turn.
 Use `--tfhepp-proof` before the command name to export
 a checked theorem with local transform coefficients.
 
+[Finite sampling certificates](lean/FormalProof4FHE/docs/PBSCheck.md#counting-failures-for-finite-primitive-draws)
+are available for both circuit commands. With `--tfhepp-proof --masses FILE`,
+Lean checks the exact integer weights and exports a bound on the
+**number of failing tuples** among all possible primitive draws.
+This assumes a uniform tuple and does not verify the C++ sampler.
+
 [The arbitrary-wiring certificate](lean/FormalProof4FHE/docs/PBSCheck.md#arbitrary-wiring-through-1356-distinct-gates)
 covers 1,356 distinct NANDs, including repeated operands and reconvergent
 branches. A single $2^{-40}$ budget covers all outputs at $1/71$ turn.
