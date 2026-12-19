@@ -99,6 +99,19 @@ covers all 1,356 arbitrarily wired NANDs at $1/76$ and the
 18-NAND two-bit adder at $1/79$. Longer dependent histories
 remain open.
 
+[Arbitrary NAND wiring under a single key](lean/FormalProof4FHE/docs/PBSCheck.md#bounding-the-first-failure-on-the-whole-graph)
+is certified through 1,404 distinct gates at $1/72$ turn and $G/2^{40}$
+joint failure, or 1,385 at $1/55$ with a single $2^{-40}$ budget.
+Depth at most ten permits arbitrary fan-out and total length $L$ at
+$1/48$ with joint failure at most $L/2^{137}$. At unrestricted depth
+the bound still includes failures reached after losing a unit pivot
+in the switch requests.
+
+[Long branches and joins](lean/FormalProof4FHE/docs/PBSCheck.md#long-branches-and-joins)
+pass a separate test on the operand pairs. It certifies up to 5,117
+NANDs at $1/55$ with joint failure at most $2^{-40}$, including a
+5,116-gate XOR example with two branches sharing a NAND output.
+
 [Linked programs under one key](lean/FormalProof4FHE/docs/PBSCheck.md#sharper-bounds-for-linked-suffixes)
 have joint failure at most $G/2^{190}$ through 4,379 NANDs at $1/42$
 turn, $G/2^{184}$ through 4,409 at $1/44$, and $G/2^{148}$ through
