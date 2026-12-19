@@ -64,6 +64,14 @@ dependent histories by counting switch masks. A repeated labeled rotation
 code certifies all future steps of a safe repeated-operand chain.
 The general `2^-40` target remains open.
 
+[Signed digit counting](lean/FormalProof4FHE/docs/PBSCheck.md#signed-digits-through-4211-gates)
+extends conventional stock NAND to **4,211 linked gates** at a
+strict radius of **1/66 turn**. The probability of any wrong bit or
+word error above 65,075,262 across all $G$ outputs is at most
+$G/2^{40}$. The same programs have bounds of $G/2^{41}$ at $1/65$,
+$G/2^{42}$ at $1/64$ and $G/2^{43}$ at $1/61$. Repeated operands
+and shared evaluation-key errors are covered.
+
 The [signed body and mask proof](lean/FormalProof4FHE/docs/PBSCheck.md#joint-row-mask-and-body-error)
 gives a strict radius of `1/66` turn through 2,512 linked NANDs,
 `1/65` through 2,513 and `1/64` through 2,514. A linked gate reads
