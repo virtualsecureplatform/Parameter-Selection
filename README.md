@@ -131,6 +131,12 @@ now use the tighter costs. At $1/48$ one can allow an average scaled
 cost of 8,191 for later first mergers. Proving this cost or the
 alternative terminal coincidence estimate remains open.
 
+[A one-step count for arbitrary prior states](lean/FormalProof4FHE/docs/PBSCheck.md#a-one-step-count-for-arbitrary-prior-states)
+bounds the probability of coincidence after a shared-key self-NAND
+transition from two uniformly counted frames by $6964/N$, for $N$
+possible frames. This gives a recurrence for the excess of the
+actual state distribution even when earlier responses are dependent.
+
 [Clipping both branches before their shared NAND](lean/FormalProof4FHE/docs/PBSCheck.md#sharing-the-excess-budget-across-both-branches-and-the-join)
 charges the excess once per branch, even when measuring failures on
 all earlier gates. For two self-NANDs on each of two separately
