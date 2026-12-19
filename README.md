@@ -99,6 +99,13 @@ covers all 1,356 arbitrarily wired NANDs at $1/76$ and the
 18-NAND two-bit adder at $1/79$. Longer dependent histories
 remain open.
 
+[Conditioning on one switch response](lean/FormalProof4FHE/docs/PBSCheck.md#conditioning-on-one-switch-response)
+gives an exact decomposition for self-NANDs. After integrating the
+primary draw, the first rotation state is independent of the switch-mask
+table. The later shared-key contribution is a signed sum of changes in
+future failure probabilities. A sufficient test at 28 endpoints remains
+open. No independence of later ciphertexts or intermediate noise is used.
+
 [The self-NAND window comparison](lean/FormalProof4FHE/docs/PBSCheck.md#comparing-two-actual-prefixes-under-one-key)
 uses the actual first and later frame distributions. At any denominator
 from 42 through 69, 448 signed inequalities suffice to obtain the joint
