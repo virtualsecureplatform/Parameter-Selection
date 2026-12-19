@@ -64,6 +64,20 @@ dependent histories by counting switch masks. A repeated labeled rotation
 code certifies all future steps of a safe repeated-operand chain.
 The general `2^-40` target remains open.
 
+For a [numbered shared-key NAND circuit](lean/FormalProof4FHE/docs/PBSCheck.md#checking-a-numbered-nand-circuit),
+run the following commands in `lean/FormalProof4FHE`.
+
+```sh
+scripts/pbs-check stock-circuit 65 joint 2 0,1 0,2 1,2 3,4
+scripts/pbs-check stock-chain self 4211
+```
+
+The first checks all four gates of XOR at $2^{-40}$ jointly. Inputs
+are wires 0 and 1 and the results are wires 2 through 5 in order.
+The second checks repeated self-NANDs at $1/66$ turn and $2^{-40}$
+per gate. Use `--tfhepp-proof` before either command name to export
+a checked theorem with local transform coefficients.
+
 [Reconvergent NAND circuits](lean/FormalProof4FHE/docs/PBSCheck.md#reconvergence-through-a-shared-output)
 include the standard four-NAND XOR on two primary inputs and a
 four-gate circuit reusing a single input. A single $2^{-40}$ budget
