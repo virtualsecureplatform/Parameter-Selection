@@ -118,10 +118,16 @@ Two self-NANDs on each of two encrypted bits and one final NAND meet
 a joint bound of 2⁻⁵¹ at 1/42 turn, or 2⁻⁴⁴ at 1/44 turn. The longer
 branch tests remain conditional.
 
+[Grouping earlier mask relations](lean/FormalProof4FHE/docs/PBSCheck.md#grouping-relations-for-arbitrary-nand-wiring)
+covers 960 distinct NANDs with arbitrary wiring under one key.
+At $1/67$ turn the joint bound for all 960 is $2^{-41}$.
+An unrestricted-width circuit with at most 960 distinct NANDs in
+each output's ancestry, including the output, has joint bound
+$L/2^{41}$ at $1/72$ for $L$ gates.
+
 [Verified stock NAND renewal at $1/72$ turn](lean/FormalProof4FHE/docs/PBSCheck.md#thirteen-unit-cmux-bound-and-172-renewal)
-bounds any failure among $G$ outputs by $G/2^{40}$ through 605 distinct
-gates with arbitrary wiring, or by $G/2^{41}$ through 4,933 linked
-gates. The maximum absolute word error on success is 59,652,323.
+bounds any failure among $G$ outputs by $G/2^{41}$ through 960 distinct
+gates with arbitrary wiring or 4,933 linked gates. The maximum absolute word error on success is 59,652,323.
 One $2^{-41}$ budget covers all 4,933 linked outputs at $1/66$.
 The proof tightens the finite CMUX error to 13 word units and averages
 over the actual shared secret weights.
