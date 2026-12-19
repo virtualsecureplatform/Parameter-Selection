@@ -51,6 +51,14 @@ Lean proves a radius below `1/42` turn at every gate. A fixed chain of
 Each subsequent gate needs a fresh independent left encryption and
 takes the preceding output on the right.
 
+For [two previously bootstrapped operands](lean/FormalProof4FHE/docs/PBSCheck.md#two-previously-bootstrapped-operands),
+the Lean circuit evaluator uses one fresh encryption of torus zero per
+bootstrap. NAND takes one bootstrap and XOR takes three. The proof
+covers arbitrary wire reuse and one shared key. The four-input examples
+each certify the whole circuit at `2^-40`, including both predecessor
+NANDs. Direct evaluation on two prior outputs without the extra zero
+ciphertexts remains open.
+
 For the [Gaussian variance model](lean/FormalProof4FHE/docs/PBSCheck.md#gaussian-variance-checker),
 run `scripts/pbs-check --proof normal tfhepp 40 fresh`. The stock
 parameters pass under explicit Gaussian tail assumptions for the address
