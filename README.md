@@ -64,6 +64,12 @@ dependent histories by counting switch masks. A repeated labeled rotation
 code certifies all future steps of a safe repeated-operand chain.
 The general `2^-40` target remains open. The first layer is certified even with repeated inputs.
 
+For [two repeated NANDs](lean/FormalProof4FHE/docs/PBSCheck.md#one-encrypted-input-and-two-repeated-nands)
+starting with one encrypted bit, Lean bounds the whole circuit's failure
+probability by `2^-40` at radius `1/42`. Each gate reads its operand twice
+and both use the same evaluation key. For longer repeated chains, the open
+event starts at gate three and requires distinct labeled rotation codes.
+
 For [three conventional NANDs](lean/FormalProof4FHE/docs/PBSCheck.md#three-conventional-nands-with-one-key),
 Lean bounds each child at `2^-41` with radius `1/44` under a single shared key.
 The parent renews at radius `1/42` with failure budget `2^-40`, including
