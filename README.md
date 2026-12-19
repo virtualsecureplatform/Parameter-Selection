@@ -64,6 +64,15 @@ dependent histories by counting switch masks. A repeated labeled rotation
 code certifies all future steps of a safe repeated-operand chain.
 The general `2^-40` target remains open.
 
+For [linked stock NAND circuits](lean/FormalProof4FHE/docs/PBSCheck.md#linked-nand-circuits-through-847-gates),
+Lean proves a strict `1/48` radius and joint failure at most `G / 2^43`
+through 847 gates, with one evaluation key. Each gate after the first
+reads the preceding output and any available register, including
+another copy of that output. Each gate has a `2^-40` local renewal
+guarantee. Through 29 gates the entire computation fits a single
+`2^-40` budget. For longer self-NAND chains the open probability
+term starts at gate 848.
+
 For [two layers with arbitrary fan-out](lean/FormalProof4FHE/docs/PBSCheck.md#two-layers-with-arbitrary-fan-out),
 Lean proves a joint `G / 2^43` bound for all operand reads and gate
 outputs at radius `1/48`. All gates share the same evaluation key.
