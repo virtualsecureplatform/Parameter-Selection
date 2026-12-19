@@ -64,6 +64,14 @@ dependent histories by counting switch masks. A repeated labeled rotation
 code certifies all future steps of a safe repeated-operand chain.
 The general `2^-40` target remains open.
 
+[Reconvergent NAND circuits](lean/FormalProof4FHE/docs/PBSCheck.md#reconvergence-through-a-shared-output)
+include the standard four-NAND XOR on two primary inputs and a
+four-gate circuit reusing a single input. A single $2^{-40}$ budget
+covers all four outputs at a strict radius of $1/65$ turn in each
+case. Lean proves the XOR truth table as well. These results cover
+reconvergence after the first NAND without fresh masks or extra
+encryptions.
+
 [Signed digit counting](lean/FormalProof4FHE/docs/PBSCheck.md#signed-digits-through-4211-gates)
 extends conventional stock NAND to **4,211 linked gates** at a
 strict radius of **1/66 turn**. The probability of any wrong bit or
