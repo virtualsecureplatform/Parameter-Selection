@@ -64,6 +64,12 @@ dependent histories by counting switch masks. A repeated labeled rotation
 code certifies all future steps of a safe repeated-operand chain.
 The general `2^-40` target remains open.
 
+The [gadget-energy certificate](lean/FormalProof4FHE/docs/PBSCheck.md#gadget-energy-with-64-offsets-per-digit)
+bounds the total squared digit norm by 1,345,680,000 for each linked
+gate through 2,480, except with probability at most $2^{-61}$ per
+gate. This covers both mask and body polynomials at all three levels
+and includes wrong lookup addresses.
+
 The [limits of full-history conditioning](lean/FormalProof4FHE/docs/PBSCheck.md#how-long-can-full-history-conditioning-work)
 are also formalized. No more than 6,304 full-history stride-four
 shifts can pass. Lean separately bounds how long near-uniform
