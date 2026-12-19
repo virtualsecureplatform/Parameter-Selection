@@ -45,6 +45,12 @@ the first output on the right. With one shared evaluation key, the
 radii are below `1/44` and `1/42` turn respectively. With independent
 evaluation keys under the same secret, both are below `1/44` turn.
 
+For [arbitrary-depth shared-key chains](lean/FormalProof4FHE/docs/PBSCheck.md#arbitrary-depth-shared-key-chains),
+Lean proves a radius below `1/42` turn at every gate. A fixed chain of
+`D` NAND/XOR gates has joint failure probability at most `D * 2^-41`.
+Each subsequent gate needs a fresh independent left encryption and
+takes the preceding output on the right.
+
 For the [Gaussian variance model](lean/FormalProof4FHE/docs/PBSCheck.md#gaussian-variance-checker),
 run `scripts/pbs-check --proof normal tfhepp 40 fresh`. The stock
 parameters pass under explicit Gaussian tail assumptions for the address
