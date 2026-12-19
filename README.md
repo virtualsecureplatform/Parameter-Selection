@@ -91,6 +91,11 @@ Lean also [bounds the first such transition](lean/FormalProof4FHE/docs/PBSCheck.
 using the same switch masks and ring polynomials in the two runs.
 Later first mergers still need a general bound.
 
+[Preserving both primary responses](lean/FormalProof4FHE/docs/PBSCheck.md#preserving-both-primary-responses)
+reduces the first scaled merger cost to 8,357. For a self-NAND chain of
+$g+2$ gates this leaves a sufficient allowance of $29981+21624g$ for
+the weighted sum of later mergers at $1/48$ turn.
+
 [Verified stock NAND renewal at $1/72$ turn](lean/FormalProof4FHE/docs/PBSCheck.md#thirteen-unit-cmux-bound-and-172-renewal)
 bounds any failure among $G$ outputs by $G/2^{40}$ through 605 distinct
 gates with arbitrary wiring, or by $G/2^{41}$ through 4,933 linked
