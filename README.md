@@ -62,7 +62,15 @@ without extra ciphertexts, Lean bounds the risk for `G` gates by
 new feedback query, for at most `2G` inputs. A second bound covers additional
 dependent histories by counting switch masks. A repeated labeled rotation
 code certifies all future steps of a safe repeated-operand chain.
-The general `2^-40` target remains open. The first layer is certified even with repeated inputs.
+The general `2^-40` target remains open.
+
+For [two layers with arbitrary fan-out](lean/FormalProof4FHE/docs/PBSCheck.md#two-layers-with-arbitrary-fan-out),
+Lean proves a joint `G / 2^43` bound for all operand reads and gate
+outputs at radius `1/48`. All gates share the same evaluation key.
+This includes repeated wires and reconvergent paths with shared inputs.
+Up to 23 gates fit inside one `2^-40` budget. The output check includes
+correct decoding and an absolute error at most 89,478,485 modulo
+`2^32` around the intended center.
 
 The [aggregate energy proof](lean/FormalProof4FHE/docs/PBSCheck.md#a-148-turn-guarantee-for-four-repeated-nands)
 certifies the input and all four successive self-NAND outputs at a strict
