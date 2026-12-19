@@ -64,6 +64,12 @@ dependent histories by counting switch masks. A repeated labeled rotation
 code certifies all future steps of a safe repeated-operand chain.
 The general `2^-40` target remains open.
 
+For [branching circuits through 847 gates](lean/FormalProof4FHE/docs/PBSCheck.md#branching-circuits-through-847-gates),
+the same `G / 2^43` bound at radius `1/48` holds if each gate is the
+first reader of at least one of its operands. The second operand can
+be reused. The Lean wiring check covers a seven-gate example with
+shared inputs, reconvergence and a repeated final operand.
+
 For [linked stock NAND circuits](lean/FormalProof4FHE/docs/PBSCheck.md#linked-nand-circuits-through-847-gates),
 Lean proves a strict `1/48` radius and joint failure at most `G / 2^43`
 through 847 gates, with one evaluation key. Each gate after the first
