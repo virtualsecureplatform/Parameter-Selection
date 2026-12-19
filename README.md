@@ -63,10 +63,11 @@ row errors still need bounds to certify `2^-40` per gate.
 
 For [three conventional NANDs](lean/FormalProof4FHE/docs/PBSCheck.md#three-conventional-nands-with-one-key),
 Lean bounds each child at `2^-41` with radius `1/44` under a single shared key.
-At radius `1/42`, the joint probability of parent renewal failure and
-at least one nonzero switch digit is at most `2^-40`. Lean accounts for
-adaptive reuse of both row tables on that branch. Rounding and blind-rotation
-exceptions when every parent switch digit vanishes remain open.
+The parent renews at radius `1/42` with failure budget `2^-40`, including
+when it uses the same child twice. This counts parent failures with
+in-budget inputs under the full primitive draw. The all-zero switch-digit
+event costs at most `2^-68`. Including inherited failures, Lean bounds
+the probability of a wrong final bit or missed radius by `2^-39`.
 
 For the [Gaussian variance model](lean/FormalProof4FHE/docs/PBSCheck.md#gaussian-variance-checker),
 run `scripts/pbs-check --proof normal tfhepp 40 fresh`. The stock
