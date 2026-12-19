@@ -99,6 +99,14 @@ covers all 1,356 arbitrarily wired NANDs at $1/76$ and the
 18-NAND two-bit adder at $1/79$. Longer dependent histories
 remain open.
 
+[Linked programs under one key](lean/FormalProof4FHE/docs/PBSCheck.md#sharper-bounds-for-linked-suffixes)
+have joint failure at most $G/2^{190}$ through 4,379 NANDs at $1/42$
+turn, $G/2^{184}$ through 4,409 at $1/44$, and $G/2^{148}$ through
+4,583 at $1/48$. The same operand may be used twice. The last 5,000
+linked corrections in an arbitrary program contribute at most
+$2^{-61}$ in absolute value. The earlier corrections include the
+effect of the entire suffix.
+
 [The arbitrary-circuit decomposition](lean/FormalProof4FHE/docs/PBSCheck.md#one-switch-response-in-arbitrary-nand-circuits)
 bounds the joint failure probability between a signed shared-key term
 $C$ and $C+G/2^{190}$ at $1/42$ turn, or $C+G/2^{148}$ at $1/48$.
