@@ -69,6 +69,9 @@ starting with one encrypted bit, Lean bounds the whole circuit's failure
 probability by `2^-40` at radius `1/42`. Each gate reads its operand twice
 and both use the same evaluation key. For longer repeated chains, the open
 event starts at gate three and requires distinct labeled rotation codes.
+For [exactly three repeated gates](lean/FormalProof4FHE/docs/PBSCheck.md#third-repeated-nand-under-the-same-key),
+a separate bound removes both child frequency tests. The outstanding
+obligation is a parent-mask event of probability at most `27839 / 2^55`.
 
 For [three conventional NANDs](lean/FormalProof4FHE/docs/PBSCheck.md#three-conventional-nands-with-one-key),
 Lean bounds each child at `2^-41` with radius `1/44` under a single shared key.
