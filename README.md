@@ -70,6 +70,10 @@ budget for the input and all three outputs at radius `1/42`. Each gate
 reads the same operand twice. All three gates use one shared key.
 The proof bounds the earlier parent-mask remainder using a parity
 constraint on the difference of two shared-table ring masks.
+For [four repeated NANDs](lean/FormalProof4FHE/docs/PBSCheck.md#four-successive-repeated-nands)
+the joint bound is `3 / 2^41`. A three-way dependence forces one query
+to have at least 920 zero switch digits, an event bounded by translating
+the existing ring masks.
 
 For [three conventional NANDs](lean/FormalProof4FHE/docs/PBSCheck.md#three-conventional-nands-with-one-key),
 Lean bounds each child at `2^-41` with radius `1/44` under a single shared key.
