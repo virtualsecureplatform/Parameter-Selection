@@ -74,6 +74,12 @@ probability of a first failure outside the translation tests, where
 secret-weight counts and a bound on total squared gadget digits over all
 630 rounds for both mask and body.
 
+For [repeated NAND chains](lean/FormalProof4FHE/docs/PBSCheck.md#shifting-by-four-in-a-repeated-operand-chain)
+of length `d+4`, the `1/48` result charges `(4995 + 4608*d) / 2^54`
+plus the remaining probability. The new test only needs to translate
+a switch mask in steps of four. It permits arbitrary correlations
+between the two lowest bits.
+
 For [three repeated NANDs](lean/FormalProof4FHE/docs/PBSCheck.md#third-repeated-nand-under-the-same-key)
 starting with one encrypted bit, Lean proves a single `2^-40` failure
 budget for the input and all three outputs at radius `1/42`. Each gate
