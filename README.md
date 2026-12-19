@@ -81,6 +81,13 @@ for 5,111 self-NANDs at $1/70$ turn.
 Use `--tfhepp-proof` before the command name to export
 a checked theorem with local transform coefficients.
 
+[The arbitrary-wiring certificate](lean/FormalProof4FHE/docs/PBSCheck.md#arbitrary-wiring-through-1356-distinct-gates)
+covers 1,356 distinct NANDs, including repeated operands and reconvergent
+branches. A single $2^{-40}$ budget covers all outputs at $1/71$ turn.
+At $1/76$ turn the joint bound is $G/2^{41}$ for $G$ distinct gates,
+or $L/2^{41}$ for any length $L$ when each gate and its ancestors
+use at most 1,356 distinct gates.
+
 [The sharper signed-digit count](lean/FormalProof4FHE/docs/PBSCheck.md#linked-gates-through-5176-requests)
 gives $G/2^{40}$ through 5,173 linked NANDs at $1/76$ turn or
 5,176 at $1/75$. These bounds apply to all outputs jointly, with
