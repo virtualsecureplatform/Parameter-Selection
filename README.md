@@ -78,6 +78,12 @@ The second checks repeated self-NANDs at $1/66$ turn and $2^{-40}$
 per gate. Use `--tfhepp-proof` before either command name to export
 a checked theorem with local transform coefficients.
 
+[One joint budget](lean/FormalProof4FHE/docs/PBSCheck.md#one-joint-budget-for-linked-and-arbitrarily-wired-nands)
+of $2^{-40}$ covers every gate of a 4,933-step linked NAND program
+at $1/61$ turn. With arbitrary wiring it covers 596 distinct gates at
+$1/61$ or 595 at $1/62$. Repeated operands use the same ciphertext
+and all calls share the original key.
+
 [Pooling first visits](lean/FormalProof4FHE/docs/PBSCheck.md#pooling-first-visits-at-arbitrary-depth)
 reduces arbitrary-depth renewal to two explicit frequency bounds on
 the original primitive experiment. The comparison only counts the first
