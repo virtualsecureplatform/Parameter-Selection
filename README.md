@@ -64,6 +64,12 @@ dependent histories by counting switch masks. A repeated labeled rotation
 code certifies all future steps of a safe repeated-operand chain.
 The general `2^-40` target remains open.
 
+The [operand path check](lean/FormalProof4FHE/docs/PBSCheck.md#following-the-two-operands)
+allows dependent queries outside the paths used to certify each
+NAND and its operands. It extends the `1/55` guarantee to a
+six-gate example containing all three pairwise NANDs of three
+inputs. The six outputs together fit one `2^-40` budget.
+
 The [stock NAND circuit check](lean/FormalProof4FHE/docs/PBSCheck.md#stock-circuits-at-155-turn)
 certifies correct decoding and a signed phase error of at most
 78,090,314 word units modulo `2^32` at every gate. This is exactly
