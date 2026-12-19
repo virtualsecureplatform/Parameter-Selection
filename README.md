@@ -22,7 +22,7 @@ prefix and bootstrapping-key mask words, independent of the certified
 input and key error words. The secret, suffix masks and switching masks
 may be fixed. No accumulated noise law is required. The certificate
 checks the local FFT table. Realizing the primitive laws with the C++
-sampler and reusing a noisy bootstrapping key require separate analysis.
+sampler requires separate analysis.
 
 The [stock two-input proof](lean/FormalProof4FHE/docs/PBSCheck.md#stock-nand-and-xor)
 covers NAND and XOR on two independent fresh encryptions. Run
@@ -39,10 +39,11 @@ with the local TFHEpp transform table. For a fixed secret,
 `1/D` using the exact nonzero counts for the binary prefix and full key.
 
 For [two consecutive stock gates](lean/FormalProof4FHE/docs/PBSCheck.md#two-consecutive-stock-gates),
-the same joint budget and radius hold when the second gate takes a
-fresh left operand and the first output on the right. The proof uses
-independent evaluation keys under the same secret. Reusing the noisy
-evaluation key for feedback still requires a dependence bound.
+a single `2^-40` budget covers both decoded bits and both output radii.
+The second gate takes a fresh independent encryption on the left and
+the first output on the right. With one shared evaluation key, the
+radii are below `1/44` and `1/42` turn respectively. With independent
+evaluation keys under the same secret, both are below `1/44` turn.
 
 For the [Gaussian variance model](lean/FormalProof4FHE/docs/PBSCheck.md#gaussian-variance-checker),
 run `scripts/pbs-check --proof normal tfhepp 40 fresh`. The stock
