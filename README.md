@@ -99,6 +99,12 @@ covers all 1,356 arbitrarily wired NANDs at $1/76$ and the
 18-NAND two-bit adder at $1/79$. Longer dependent histories
 remain open.
 
+[The self-NAND window comparison](lean/FormalProof4FHE/docs/PBSCheck.md#comparing-two-actual-prefixes-under-one-key)
+uses the actual first and later frame distributions. At any denominator
+from 42 through 69, 448 signed inequalities suffice to obtain the joint
+bound at all lengths. A finer version brings the sufficient and necessary
+thresholds within a factor of $43/42$. Those inequalities remain open.
+
 [Finite sampling certificates](lean/FormalProof4FHE/docs/PBSCheck.md#counting-failures-for-finite-primitive-draws)
 are available for both circuit commands. With `--tfhepp-proof --masses FILE`,
 Lean checks the exact integer weights and exports a bound on the
