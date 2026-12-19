@@ -99,6 +99,12 @@ covers all 1,356 arbitrarily wired NANDs at $1/76$ and the
 18-NAND two-bit adder at $1/79$. Longer dependent histories
 remain open.
 
+[The arbitrary-circuit decomposition](lean/FormalProof4FHE/docs/PBSCheck.md#one-switch-response-in-arbitrary-nand-circuits)
+bounds the joint failure probability between a signed shared-key term
+$C$ and $C+G/2^{190}$ at $1/42$ turn, or $C+G/2^{148}$ at $1/48$.
+It handles arbitrary fixed wiring, repeated operands and fan-out.
+Bounding $C$ for long dependent histories remains open.
+
 [Conditioning on one switch response](lean/FormalProof4FHE/docs/PBSCheck.md#conditioning-on-one-switch-response)
 gives an exact decomposition for self-NANDs. After integrating the
 primary draw, the first rotation state is independent of the switch-mask
