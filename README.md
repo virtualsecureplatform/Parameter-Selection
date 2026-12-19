@@ -56,8 +56,10 @@ the Lean circuit evaluator uses one fresh encryption of torus zero per
 bootstrap. NAND takes one bootstrap and XOR takes three. The proof
 covers arbitrary wire reuse and one shared key. The four-input examples
 each certify the whole circuit at `2^-40`, including both predecessor
-NANDs. Direct evaluation on two prior outputs without the extra zero
-ciphertexts remains open.
+NANDs. For [conventional NAND](lean/FormalProof4FHE/docs/PBSCheck.md#conventional-nand-on-two-previous-outputs)
+without extra ciphertexts, Lean proves a partial renewal bound at radius
+`1/42` turn. Rounding exceptions outside the linear test and tails of reused
+row errors still need bounds to certify `2^-40` per gate.
 
 For the [Gaussian variance model](lean/FormalProof4FHE/docs/PBSCheck.md#gaussian-variance-checker),
 run `scripts/pbs-check --proof normal tfhepp 40 fresh`. The stock
