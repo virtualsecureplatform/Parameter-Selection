@@ -133,6 +133,12 @@ table. The later shared-key contribution is a signed sum of changes in
 future failure probabilities. A sufficient test at 28 endpoints remains
 open. No independence of later ciphertexts or intermediate noise is used.
 
+[The long-chain tests](lean/FormalProof4FHE/docs/PBSCheck.md#removing-the-first-5000-steps-from-the-long-chain-tests)
+now account for the first 5,103 response terms from primitive sampling.
+A separate sufficient condition involves only states whose first failure
+is more than 5,000 transitions away. Its signed predecessor count remains
+unproved.
+
 [The self-NAND window comparison](lean/FormalProof4FHE/docs/PBSCheck.md#comparing-two-actual-prefixes-under-one-key)
 uses the actual first and later frame distributions. At any denominator
 from 42 through 69, 448 signed inequalities suffice to obtain the joint
