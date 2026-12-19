@@ -107,6 +107,11 @@ reduces the reference rotation risk to $2^{-183}$ at $1/42$ turn,
 $2^{-163}$ at $1/44$ and $2^{-132}$ at $1/48$. The cutoff covers both
 mask and body at all three digit levels.
 
+Two [alternative sufficient conditions for all self-NAND chain lengths](lean/FormalProof4FHE/docs/PBSCheck.md#two-sufficient-merger-estimates-for-all-chain-lengths)
+now use the tighter costs. At $1/48$ one can allow an average scaled
+cost of 8,191 for later first mergers. Proving this cost or the
+alternative terminal coincidence estimate remains open.
+
 [Verified stock NAND renewal at $1/72$ turn](lean/FormalProof4FHE/docs/PBSCheck.md#thirteen-unit-cmux-bound-and-172-renewal)
 bounds any failure among $G$ outputs by $G/2^{40}$ through 605 distinct
 gates with arbitrary wiring, or by $G/2^{41}$ through 4,933 linked
