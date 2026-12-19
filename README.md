@@ -69,6 +69,12 @@ in-budget inputs under the full primitive draw. The all-zero switch-digit
 event costs at most `2^-68`. Including inherited failures, Lean bounds
 the probability of a wrong final bit or missed radius by `2^-39`.
 
+[Arbitrary-depth continuation](lean/FormalProof4FHE/docs/PBSCheck.md#continuing-a-conventional-nand-circuit-at-arbitrary-depth)
+allows either parent output to feed a chain of NANDs under that same key.
+Each later gate takes the previous output and one fresh input encryption.
+The joint bound is `D * 2^-40` for all `D` used gates, counting a repeated
+child once. No extra encryption of zero is needed.
+
 For the [Gaussian variance model](lean/FormalProof4FHE/docs/PBSCheck.md#gaussian-variance-checker),
 run `scripts/pbs-check --proof normal tfhepp 40 fresh`. The stock
 parameters pass under explicit Gaussian tail assumptions for the address
