@@ -97,6 +97,12 @@ be followed by linked gates up to 5,285 distinct NANDs at $1/84$
 and $G/2^{40}$. These bounds need no additional randomness or
 independence of intermediate errors.
 
+[Using the four discarded bits of earlier responses](lean/FormalProof4FHE/docs/PBSCheck.md#using-the-four-discarded-bits-of-earlier-responses)
+bounds nonnegative tests of the next switched mask on histories
+passing a stride-16 test by $1+2048n$ times the uniform average
+after $n$ operations. The comparison uses the original switch
+table and preserves the earlier rounded angles exactly.
+
 [Two-step counting for every starting pair](lean/FormalProof4FHE/docs/PBSCheck.md#two-step-counting-with-equal-opposite-and-inactive-requests)
 uses the same key on both paths. It bounds the scaled collision
 probability by $2^{45}$ after charging at most $2^{-1238}$ for an
