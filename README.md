@@ -69,15 +69,15 @@ run the following commands in `lean/FormalProof4FHE`.
 
 ```sh
 scripts/pbs-check stock-circuit 84 joint 2 0,1 0,2 1,2 3,4
-scripts/pbs-check stock-chain self 5176
-scripts/pbs-check stock-chain self 5117 76 joint
+scripts/pbs-check stock-chain self 5195
+scripts/pbs-check stock-chain self 5136 76 joint
 ```
 
 The first checks all four gates of XOR at $1/84$ turn and $2^{-40}$ jointly. Inputs
 are wires 0 and 1 and the results are wires 2 through 5 in order.
 The second checks repeated self-NANDs at $1/84$ turn with a joint
-budget of $5176/2^{40}$. The third uses a single $2^{-40}$ budget
-for 5,117 self-NANDs at $1/76$ turn.
+budget of $5195/2^{40}$. The third uses a single $2^{-40}$ budget
+for 5,136 self-NANDs at $1/76$ turn.
 Use `--tfhepp-proof` before the command name to export
 a checked theorem with local transform coefficients.
 
@@ -110,8 +110,8 @@ of the entire experiment reach the same rotation data.
 
 [The shared-key checker](lean/FormalProof4FHE/docs/PBSCheck.md#a-tighter-radius-for-shared-key-circuits)
 certifies a strict radius of $1/86$ turn at $G/2^{40}$ jointly for
-**every fixed circuit of depth at most twelve**, or for up to 2,285
-distinct NANDs at arbitrary depth. The linked estimate covers 5,161
+**every fixed circuit of depth at most twelve**, or for up to 2,452
+distinct NANDs at arbitrary depth. The linked estimate covers 5,180
 NANDs. All use one conventional evaluation key. At $1/79$ one
 $2^{-40}$ budget covers 1,974 arbitrarily wired NANDs.
 At $1/83$ it covers the 18-NAND two-bit adder.
