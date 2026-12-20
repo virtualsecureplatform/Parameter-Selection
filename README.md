@@ -81,6 +81,13 @@ for 5,117 self-NANDs at $1/76$ turn.
 Use `--tfhepp-proof` before the command name to export
 a checked theorem with local transform coefficients.
 
+For a fixed NAND circuit of any depth, [the rotation counts](lean/FormalProof4FHE/docs/PBSCheck.md#counting-only-the-current-rotation-frame)
+give a two-sided estimate from the actual shared-key execution.
+At 1/42 turn the difference can be bounded by $G/2^{62}$ for
+$G$ instructions. Proving the remaining excess small enough for every
+circuit is open. A sufficient alternative counts how often two copies
+of the entire experiment reach the same rotation data.
+
 [The shared-key checker](lean/FormalProof4FHE/docs/PBSCheck.md#a-tighter-radius-for-shared-key-circuits)
 certifies a strict radius of $1/86$ turn at $G/2^{40}$ jointly for
 **every fixed circuit of depth at most twelve**, or for up to 2,285
