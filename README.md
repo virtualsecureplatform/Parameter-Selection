@@ -99,6 +99,13 @@ be followed by linked gates up to 5,316 distinct NANDs at $1/84$
 and $G/2^{40}$. These bounds need no additional randomness or
 independence of intermediate errors.
 
+For [chains of self-NANDs](lean/FormalProof4FHE/docs/PBSCheck.md#balanced-parity-relations-for-self-nands)
+of length 5,325 through 5,517 the known failure cost at $1/42$
+turn is down to $G/2^{190}+232/2^{40}$. The outstanding probability
+only counts histories where every parity relation and its complement
+have at least 1,491 positions and at least 5,268 requests provide
+pivots. The longer-chain theorem gives smaller explicit cutoffs.
+
 For [self-NANDs through 5,517 gates](lean/FormalProof4FHE/docs/PBSCheck.md#self-nand-chains-and-sixteenth-turn-relations)
 the remaining comparison now omits all sixteenth-turn relations.
 Only relations with a coefficient of additive order 32 or higher
