@@ -97,6 +97,13 @@ be followed by linked gates up to 5,285 distinct NANDs at $1/84$
 and $G/2^{40}$. These bounds need no additional randomness or
 independence of intermediate errors.
 
+[Two-step counting for every starting pair](lean/FormalProof4FHE/docs/PBSCheck.md#two-step-counting-with-equal-opposite-and-inactive-requests)
+uses the same key on both paths. It bounds the scaled collision
+probability by $2^{45}$ after charging at most $2^{-1238}$ for an
+excluded uniform start. This gives a bound of $2^{-82}$ on the
+third first-hit layer at radius $1/42$ and $2^{-57}$ at $1/48$.
+The proof does not yet give an all-length bound.
+
 [Two successive shared-key rotations](lean/FormalProof4FHE/docs/PBSCheck.md#two-successive-rotations-from-nonproportional-requests)
 have a joint probability at most $2^{-6897}$ of matching the final
 angles and starting with two nonzero, nonproportional requests. Both
