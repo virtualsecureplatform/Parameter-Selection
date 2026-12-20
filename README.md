@@ -104,6 +104,13 @@ saves more than 22 bits in the squared bound for stalled requests.
 then controls the cost of a lost translation at every later step
 without adding randomness or assuming independence of intermediate errors.
 
+The [sixty-fourth-turn result](lean/FormalProof4FHE/docs/PBSCheck.md#removing-all-sixty-fourth-turn-relations)
+removes every relation of order at most 64 from the open probability
+term for 5,325 through 5,517 self-NANDs. The known charge stays at
+$G/2^{190}+231/2^{40}$ at $1/42$ turn. For arbitrary fixed wiring,
+two weights can now be used together to discard relations at the
+same comparison cost of $2^{-47}$.
+
 The [thirty-second-turn result](lean/FormalProof4FHE/docs/PBSCheck.md#removing-all-thirty-second-turn-relations)
 reduces the known charge for 5,325 through 5,517 self-NANDs at $1/42$
 to $G/2^{190}+231/2^{40}$. Only relations with a coefficient of
