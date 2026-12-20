@@ -99,6 +99,11 @@ be followed by linked gates up to 5,316 distinct NANDs at $1/84$
 and $G/2^{40}$. These bounds need no additional randomness or
 independence of intermediate errors.
 
+For [self-NAND chains through 5,517 gates](lean/FormalProof4FHE/docs/PBSCheck.md#self-nand-chains-and-eighth-turn-relations)
+the proof also removes every eighth-turn relation from the remaining
+test. It tracks the phase between gates and counts signed digit sums
+without assuming independent coefficients. Finer grids remain open.
+
 [The signed shared-key bound through 5,517 linked gates](lean/FormalProof4FHE/docs/PBSCheck.md#removing-all-quarter-turn-relations)
 now pays for all dependencies on the quarter-turn grid. The
 remaining test concerns longer relations with finer coefficients
