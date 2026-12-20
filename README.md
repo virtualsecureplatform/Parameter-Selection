@@ -99,6 +99,13 @@ be followed by linked gates up to 5,316 distinct NANDs at $1/84$
 and $G/2^{40}$. These bounds need no additional randomness or
 independence of intermediate errors.
 
+[A new shared-key test](lean/FormalProof4FHE/docs/PBSCheck.md#continuing-after-a-dependent-request)
+can use later requests even when an earlier one is dependent.
+For a fixed linked program of at least 5,325 gates, the comparison
+probability of fewer than 5,268 usable requests is at most
+$230/2^{40}$ for the whole program. The remaining probability of
+large weighted sums is still open.
+
 For [self-NAND chains through 5,517 gates](lean/FormalProof4FHE/docs/PBSCheck.md#self-nand-chains-and-eighth-turn-relations)
 the proof also removes every eighth-turn relation from the remaining
 test. It tracks the phase between gates and counts signed digit sums
