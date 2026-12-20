@@ -99,6 +99,11 @@ be followed by linked gates up to 5,316 distinct NANDs at $1/84$
 and $G/2^{40}$. These bounds need no additional randomness or
 independence of intermediate errors.
 
+For self-NANDs a [mixed-coefficient count](lean/FormalProof4FHE/docs/PBSCheck.md#counting-mixed-coefficients-in-the-actual-order)
+bounds a specified relation with two sufficiently frequent coefficients
+by $2^{-16291}$ on the existing tape event. The coefficients may
+occur in any order. This argument retains every phase transition.
+
 For [chains of self-NANDs](lean/FormalProof4FHE/docs/PBSCheck.md#balanced-parity-relations-for-self-nands)
 of length 5,325 through 5,517 the known failure cost at $1/42$
 turn is down to $G/2^{190}+232/2^{40}$. The outstanding probability
