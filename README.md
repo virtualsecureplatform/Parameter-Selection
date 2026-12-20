@@ -99,6 +99,25 @@ covers all 1,356 arbitrarily wired NANDs at $1/76$ and the
 18-NAND two-bit adder at $1/79$. Longer dependent histories
 remain open.
 
+[Every fixed NAND circuit of depth at most twelve](lean/FormalProof4FHE/docs/PBSCheck.md#depth-twelve-without-a-width-restriction)
+has joint failure at most $G/2^{41}$ at $1/72$ turn or $G/2^{45}$
+at $1/69$, for $G$ distinct NANDs. No width limit applies. Primary
+wires are reordered only in the counting proof. The actual execution
+uses the same inputs, masks and shared key.
+
+[Reordering repeated expressions](lean/FormalProof4FHE/docs/PBSCheck.md#reordering-a-shared-expression-before-counting)
+certifies every fixed NAND circuit up to depth eleven, regardless of
+width or fan-out. With $G$ distinct NANDs the joint failure bound is
+$G/2^{147}$ at $1/48$ turn and $G/2^{40}$ at $1/72$. The same proof
+also covers deeper circuits satisfying two expression size tests.
+
+[Comparing two earlier neighbors](lean/FormalProof4FHE/docs/PBSCheck.md#comparing-two-earlier-neighbors-on-one-ring-tape)
+extends arbitrary wiring to 2,297 distinct NANDs at $1/72$ turn
+with joint failure at most $G/2^{40}$ for $G$ distinct NANDs.
+At $1/55$ turn up to 2,254 distinct NANDs share **one** $2^{-40}$
+budget. The proof accounts for a self-pair separately and retains
+the same ring tape in both neighbor comparisons.
+
 [Charging one gate at a time](lean/FormalProof4FHE/docs/PBSCheck.md#charging-only-the-requested-outputs)
 certifies arbitrary wiring through 1,989 distinct NANDs with joint failure
 at most $G/2^{40}$ at $1/72$ turn. One $2^{-40}$ budget covers 1,957
