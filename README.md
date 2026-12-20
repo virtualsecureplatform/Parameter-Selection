@@ -97,6 +97,12 @@ be followed by linked gates up to 5,285 distinct NANDs at $1/84$
 and $G/2^{40}$. These bounds need no additional randomness or
 independence of intermediate errors.
 
+[Two successive shared-key rotations](lean/FormalProof4FHE/docs/PBSCheck.md#two-successive-rotations-from-nonproportional-requests)
+have a joint probability at most $2^{-6897}$ of matching the final
+angles and starting with two nonzero, nonproportional requests. Both
+requests can use all the ring masks. Equal and opposite requests
+need a separate count.
+
 [Comparing two switch requests under a common ring tape](lean/FormalProof4FHE/docs/PBSCheck.md#comparing-two-translated-switch-requests)
 bounds the fraction matching a translated query and mask prefix
 within 64 low-word units by $2^{-6928}$ on average. The translation
