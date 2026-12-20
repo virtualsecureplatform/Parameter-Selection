@@ -81,6 +81,12 @@ for 5,117 self-NANDs at $1/76$ turn.
 Use `--tfhepp-proof` before the command name to export
 a checked theorem with local transform coefficients.
 
+[The arbitrary wiring theorem](lean/FormalProof4FHE/docs/PBSCheck.md#counting-the-difference-of-two-probes)
+covers 2,466 distinct NANDs at $1/80$ turn or 2,452 at $1/86$ with
+$G/2^{40}$ joint failure. At $1/77$ it covers 2,420 distinct NANDs
+with a single $2^{-40}$ budget. All use the original shared key
+and include fan-out, reconvergence and repeated operands.
+
 [The linked-chain theorem](lean/FormalProof4FHE/docs/PBSCheck.md#counting-the-last-unequal-gadget-row)
 covers 5,196 NANDs at $1/82$ turn or 5,180 at $1/86$, each with
 $G/2^{40}$ joint failure. It also covers 5,136 gates at $1/76$ with
