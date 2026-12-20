@@ -81,6 +81,13 @@ for 5,197 self-NANDs at $1/76$ turn.
 Use `--tfhepp-proof` before the command name to export
 a checked theorem with local transform coefficients.
 
+[Counting first visits](lean/FormalProof4FHE/docs/PBSCheck.md#counting-a-rotation-once-across-the-entire-run)
+reduces the remaining joint bound to an overlap of sets of rotations.
+It allows visits at different times in the two counting indices.
+The first 5,207 linked gates cost at most $7/2^{40}$ at each of
+$1/42,1/44,1/48$. A uniform bound on the overlap beyond the
+verified lengths is open.
+
 [Counting magnitude-two slots first](lean/FormalProof4FHE/docs/PBSCheck.md#counting-magnitude-two-slots-first)
 certifies 5,239 linked NANDs at $1/83$ turn or 5,228 at $1/86$ with
 $G/2^{40}$ joint failure. With one $2^{-40}$ budget, it covers
