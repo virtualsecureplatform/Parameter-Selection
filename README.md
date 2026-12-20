@@ -69,15 +69,15 @@ run the following commands in `lean/FormalProof4FHE`.
 
 ```sh
 scripts/pbs-check stock-circuit 84 joint 2 0,1 0,2 1,2 3,4
-scripts/pbs-check stock-chain self 5292
-scripts/pbs-check stock-chain self 5262 76 joint
+scripts/pbs-check stock-chain self 5323
+scripts/pbs-check stock-chain self 5294 76 joint
 ```
 
 The first checks all four gates of XOR at $1/84$ turn and $2^{-40}$ jointly. Inputs
 are wires 0 and 1 and the results are wires 2 through 5 in order.
 The second checks repeated self-NANDs at $1/84$ turn with a joint
-budget of $5292/2^{40}$. The third uses a single $2^{-40}$ budget
-for 5,262 self-NANDs at $1/76$ turn.
+budget of $5323/2^{40}$. The third uses a single $2^{-40}$ budget
+for 5,294 self-NANDs at $1/76$ turn.
 Use `--tfhepp-proof` before the command name to export
 a checked theorem with local transform coefficients.
 
@@ -89,11 +89,13 @@ $1/76$. These checks include fan-out and repeated operands.
 
 [Counting the switched body and mask together](lean/FormalProof4FHE/docs/PBSCheck.md#following-the-switched-body-and-mask-together)
 leaves two possible starting cells per mask in the linked proof.
+[Grouping adjacent lowest digits](lean/FormalProof4FHE/docs/PBSCheck.md#counting-adjacent-lowest-digits-together)
+saves more than 22 bits in the squared bound for stalled requests.
 [Using the observed elimination count](lean/FormalProof4FHE/docs/PBSCheck.md#charging-the-observed-number-of-eliminations)
-certifies 5,292 linked NANDs at $1/84$ turn or 5,284 at $1/86$ with
+certifies 5,323 linked NANDs at $1/84$ turn or 5,316 at $1/86$ with
 joint failure at most $G/2^{40}$. With one $2^{-40}$ budget it
-certifies 5,262 at $1/76$. An opening of 2,048 arbitrary gates can
-be followed by linked gates up to 5,285 distinct NANDs at $1/84$
+certifies 5,294 at $1/76$. An opening of 2,048 arbitrary gates can
+be followed by linked gates up to 5,316 distinct NANDs at $1/84$
 and $G/2^{40}$. These bounds need no additional randomness or
 independence of intermediate errors.
 
