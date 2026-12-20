@@ -99,11 +99,11 @@ be followed by linked gates up to 5,316 distinct NANDs at $1/84$
 and $G/2^{40}$. These bounds need no additional randomness or
 independence of intermediate errors.
 
-[Short relations among signed switch requests](lean/FormalProof4FHE/docs/PBSCheck.md#removing-short-relations-from-the-comparison)
-now have explicit probability bounds for linked lists under the
-comparison law. Through $2^{40}$ requests the chance of any relation
-on at most 72 positions is at most $G(2^{-190}+2^{-88})$. Bounding
-the shared-key failure still requires control of larger relations.
+[Counting equal-parity pairs](lean/FormalProof4FHE/docs/PBSCheck.md#counting-equal-parity-pairs)
+gives explicit bounds on short relations for linked lists in the
+comparison experiment. Through $2^{40}$ requests the chance of any
+relation on at most 72 positions is at most $2^{-5516}+G2^{-313}$.
+The shared-key bound still needs control of larger relations.
 
 [The exact Fourier formula](lean/FormalProof4FHE/docs/PBSCheck.md#how-rounding-suppresses-exact-linear-dependencies)
 accounts for every nonzero relation among the signed switch requests.
