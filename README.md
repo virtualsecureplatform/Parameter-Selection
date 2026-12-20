@@ -81,11 +81,11 @@ for 5,294 self-NANDs at $1/76$ turn.
 Use `--tfhepp-proof` before the command name to export
 a checked theorem with local transform coefficients.
 
-[Accounting for rare histories](lean/FormalProof4FHE/docs/PBSCheck.md#charging-rare-histories-at-each-cutoff)
-certifies 2,506 distinct NAND requests at $1/79$ turn, 2,505 at
-$1/84$ or 2,496 at $1/86$ for arbitrary wiring and joint failure
-at most $G/2^{40}$. A single $2^{-40}$ budget covers 2,472 at
-$1/76$. These checks include fan-out and repeated operands.
+[Summing the charges for groups of requests](lean/FormalProof4FHE/docs/PBSCheck.md#summing-the-charges-for-groups-of-requests)
+certifies 2,539 distinct NAND requests at $1/84$ turn, 2,538 at
+$1/85$ or 2,530 at $1/86$ for arbitrary wiring and joint failure
+at most $G/2^{40}$. A single $2^{-40}$ budget covers 2,505 at
+$1/77$. These checks include fan-out and repeated operands.
 
 [Counting the switched body and mask together](lean/FormalProof4FHE/docs/PBSCheck.md#following-the-switched-body-and-mask-together)
 leaves two possible starting cells per mask in the linked proof.
