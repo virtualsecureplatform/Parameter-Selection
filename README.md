@@ -99,6 +99,10 @@ be followed by linked gates up to 5,316 distinct NANDs at $1/84$
 and $G/2^{40}$. These bounds need no additional randomness or
 independence of intermediate errors.
 
+[Cyclic rotation and signed digit counts](lean/FormalProof4FHE/docs/PBSCheck.md#counting-cyclic-rotations-and-signed-digit-records)
+give a fixed-phase frame bound of $229/2048^{631}$ and a
+$2^{-2711}$ volume bound per one-neighbor target, including a repeated pair.
+
 [The first 5,272 continuations](lean/FormalProof4FHE/docs/PBSCheck.md#removing-a-block-of-5272-continuations)
 now cost at most $311/2^{49}$ as a single block in the self-NAND
 comparison. The remaining signed cost at longer lengths is open.
