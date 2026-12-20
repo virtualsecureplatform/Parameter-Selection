@@ -99,6 +99,11 @@ be followed by linked gates up to 5,316 distinct NANDs at $1/84$
 and $G/2^{40}$. These bounds need no additional randomness or
 independence of intermediate errors.
 
+[The exact Fourier formula](lean/FormalProof4FHE/docs/PBSCheck.md#how-rounding-suppresses-exact-linear-dependencies)
+accounts for every nonzero relation among the signed switch requests.
+A verified 13-request example has dependent raw responses, but the
+absolute difference on any rounded event is at most $2^{-42}$.
+
 [The first-failure comparison](lean/FormalProof4FHE/docs/PBSCheck.md#charging-only-first-failures-at-uncovered-gates)
 retains the signed effects of reusing the switch table. At radii $1/42$,
 $1/44$ and $1/48$ a gate can use a joint certificate for its own
