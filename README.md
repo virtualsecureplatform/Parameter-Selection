@@ -81,6 +81,13 @@ for 5,197 self-NANDs at $1/76$ turn.
 Use `--tfhepp-proof` before the command name to export
 a checked theorem with local transform coefficients.
 
+[One finite test for all lengths](lean/FormalProof4FHE/docs/PBSCheck.md#one-first-visit-test-for-every-prefix)
+weights a rotation by the reciprocal of its first visit time after
+deducting the cost already paid. It covers all prefixes of a fixed
+circuit, including all lengths of a self-NAND chain, conditional on
+one weighted overlap inequality for the chosen radius. Establishing
+this inequality remains open.
+
 [Counting first visits](lean/FormalProof4FHE/docs/PBSCheck.md#counting-a-rotation-once-across-the-entire-run)
 reduces the remaining joint bound to an overlap of sets of rotations.
 It allows visits at different times in the two counting indices.
