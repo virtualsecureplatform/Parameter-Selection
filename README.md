@@ -97,6 +97,11 @@ be followed by linked gates up to 5,285 distinct NANDs at $1/84$
 and $G/2^{40}$. These bounds need no additional randomness or
 independence of intermediate errors.
 
+[The full chronological test has a ceiling](lean/FormalProof4FHE/docs/PBSCheck.md#a-ceiling-for-four-discarded-bit-shifts)
+of 6,895 passing positions. Every longer self-NAND chain fails that
+test somewhere, including on fully correct executions. The first-miss
+probability at uncovered positions remains the quantity of interest.
+
 [A 29-gate feedback example](lean/FormalProof4FHE/docs/PBSCheck.md#dependent-feedback-on-a-repeated-bootstrap-output)
 proves that the discarded-bit test can cover a dependent request on
 two copies of an earlier bootstrap output. The proof gives a positive
