@@ -99,6 +99,12 @@ be followed by linked gates up to 5,316 distinct NANDs at $1/84$
 and $G/2^{40}$. These bounds need no additional randomness or
 independence of intermediate errors.
 
+[Backward counting from one shared ring table](lean/FormalProof4FHE/docs/PBSCheck.md#starting-the-backward-search-from-the-shared-ring-table)
+bounds the joint failure of a self-NAND chain by $2^{-81}$ through
+4,873 gates and $2^{-56}$ through 5,005 at every radius from $1/42$
+through $1/55$. The all-depth test can omit the first 5,000 layers
+of states leading to a failure. The signed count farther back is open.
+
 [The full chronological test has a ceiling](lean/FormalProof4FHE/docs/PBSCheck.md#a-ceiling-for-four-discarded-bit-shifts)
 of 6,895 passing positions. Every longer self-NAND chain fails that
 test somewhere, including on fully correct executions. The first-miss
