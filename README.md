@@ -69,15 +69,15 @@ run the following commands in `lean/FormalProof4FHE`.
 
 ```sh
 scripts/pbs-check stock-circuit 84 joint 2 0,1 0,2 1,2 3,4
-scripts/pbs-check stock-chain self 5195
-scripts/pbs-check stock-chain self 5136 76 joint
+scripts/pbs-check stock-chain self 5238
+scripts/pbs-check stock-chain self 5197 76 joint
 ```
 
 The first checks all four gates of XOR at $1/84$ turn and $2^{-40}$ jointly. Inputs
 are wires 0 and 1 and the results are wires 2 through 5 in order.
 The second checks repeated self-NANDs at $1/84$ turn with a joint
-budget of $5195/2^{40}$. The third uses a single $2^{-40}$ budget
-for 5,136 self-NANDs at $1/76$ turn.
+budget of $5238/2^{40}$. The third uses a single $2^{-40}$ budget
+for 5,197 self-NANDs at $1/76$ turn.
 Use `--tfhepp-proof` before the command name to export
 a checked theorem with local transform coefficients.
 
@@ -94,7 +94,8 @@ of 2,048 arbitrary NANDs may be followed by gates reading the
 previous output, up to 5,196 gates in all at $1/82$ turn and
 $G/2^{40}$ joint failure. Duplicate pairs are allowed. With
 1,994 arbitrary gates at the start, a single $2^{-40}$ budget
-covers 5,127 total gates at $1/78$.
+covers 5,127 total gates at $1/78$. The numbered checker finds
+the prefix from the wire list.
 
 [The arbitrary wiring theorem](lean/FormalProof4FHE/docs/PBSCheck.md#counting-the-difference-of-two-probes)
 covers 2,466 distinct NANDs at $1/80$ turn or 2,452 at $1/86$ with
