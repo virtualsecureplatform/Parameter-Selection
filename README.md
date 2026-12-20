@@ -81,6 +81,14 @@ for 5,136 self-NANDs at $1/76$ turn.
 Use `--tfhepp-proof` before the command name to export
 a checked theorem with local transform coefficients.
 
+[Counting magnitude-two slots first](lean/FormalProof4FHE/docs/PBSCheck.md#counting-magnitude-two-slots-first)
+certifies 5,239 linked NANDs at $1/83$ turn or 5,228 at $1/86$ with
+$G/2^{40}$ joint failure. With one $2^{-40}$ budget, it covers
+5,197 at $1/76$ or 5,190 at $1/78$. A linked gate can use the
+preceding result twice. The proof bounds pairs of stalls in the
+switching calculation while keeping all prior requests and the shared
+key correlations.
+
 [A branching prefix](lean/FormalProof4FHE/docs/PBSCheck.md#branching-prefixes-and-linked-continuations)
 of 2,048 arbitrary NANDs may be followed by gates reading the
 previous output, up to 5,196 gates in all at $1/82$ turn and
