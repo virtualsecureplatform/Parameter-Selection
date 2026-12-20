@@ -81,6 +81,12 @@ for 5,240 self-NANDs at $1/76$ turn.
 Use `--tfhepp-proof` before the command name to export
 a checked theorem with local transform coefficients.
 
+[Accounting for rare histories](lean/FormalProof4FHE/docs/PBSCheck.md#charging-rare-histories-at-each-cutoff)
+certifies 2,506 distinct NAND requests at $1/79$ turn, 2,505 at
+$1/84$ or 2,496 at $1/86$ for arbitrary wiring and joint failure
+at most $G/2^{40}$. A single $2^{-40}$ budget covers 2,472 at
+$1/76$. These checks include fan-out and repeated operands.
+
 [Using the observed elimination count](lean/FormalProof4FHE/docs/PBSCheck.md#charging-the-observed-number-of-eliminations)
 certifies 5,270 linked NANDs at $1/83$ turn or 5,262 at $1/86$ with
 joint failure at most $G/2^{40}$. With one $2^{-40}$ budget it
