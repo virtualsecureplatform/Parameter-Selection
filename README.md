@@ -99,6 +99,11 @@ be followed by linked gates up to 5,316 distinct NANDs at $1/84$
 and $G/2^{40}$. These bounds need no additional randomness or
 independence of intermediate errors.
 
+[The signed shared-key bound through 5,517 linked gates](lean/FormalProof4FHE/docs/PBSCheck.md#removing-all-quarter-turn-relations)
+now pays for all dependencies on the quarter-turn grid. The
+remaining test concerns longer relations with finer coefficients
+and is still open.
+
 [Counting equal-parity pairs](lean/FormalProof4FHE/docs/PBSCheck.md#counting-equal-parity-pairs)
 gives explicit bounds on short relations for linked lists in the
 comparison experiment. Through $2^{40}$ requests the chance of any
