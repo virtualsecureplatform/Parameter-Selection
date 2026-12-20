@@ -97,6 +97,11 @@ be followed by linked gates up to 5,285 distinct NANDs at $1/84$
 and $G/2^{40}$. These bounds need no additional randomness or
 independence of intermediate errors.
 
+[A reachable 14-gate example](lean/FormalProof4FHE/docs/PBSCheck.md#a-reachable-dependent-history)
+passes the discarded-bit test even though the final exact response is
+determined by the first 13. This separates the two proof techniques on
+a positive-probability set of ordinary encrypted inputs.
+
 [A two-sided bound for arbitrary fixed NAND circuits](lean/FormalProof4FHE/docs/PBSCheck.md#first-misses-covered-by-changes-to-earlier-low-bits)
 isolates the mass $R$ of first radius misses outside a test on the gate
 and its operand producers, after the input and key guards. With two
