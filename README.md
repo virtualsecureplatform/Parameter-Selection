@@ -97,6 +97,11 @@ be followed by linked gates up to 5,285 distinct NANDs at $1/84$
 and $G/2^{40}$. These bounds need no additional randomness or
 independence of intermediate errors.
 
+[A 29-gate feedback example](lean/FormalProof4FHE/docs/PBSCheck.md#dependent-feedback-on-a-repeated-bootstrap-output)
+proves that the discarded-bit test can cover a dependent request on
+two copies of an earlier bootstrap output. The proof gives a positive
+probability of reaching this class under the ordinary stock input law.
+
 [A reachable 14-gate example](lean/FormalProof4FHE/docs/PBSCheck.md#a-reachable-dependent-history)
 passes the discarded-bit test even though the final exact response is
 determined by the first 13. This separates the two proof techniques on
