@@ -99,6 +99,11 @@ be followed by linked gates up to 5,316 distinct NANDs at $1/84$
 and $G/2^{40}$. These bounds need no additional randomness or
 independence of intermediate errors.
 
+For [self-NANDs through 5,517 gates](lean/FormalProof4FHE/docs/PBSCheck.md#self-nand-chains-and-sixteenth-turn-relations)
+the remaining comparison now omits all sixteenth-turn relations.
+Only relations with a coefficient of additive order 32 or higher
+enter that test. It is open beyond the unconditional 5,324-gate range.
+
 [A new shared-key test](lean/FormalProof4FHE/docs/PBSCheck.md#continuing-after-a-dependent-request)
 can use later requests even when an earlier one is dependent.
 For a fixed linked program of at least 5,325 gates, the comparison
