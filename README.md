@@ -104,6 +104,14 @@ saves more than 22 bits in the squared bound for stalled requests.
 then controls the cost of a lost translation at every later step
 without adding randomness or assuming independence of intermediate errors.
 
+The [coefficient-order test](lean/FormalProof4FHE/docs/PBSCheck.md#counting-distinct-coefficient-orders-in-a-shared-key-history)
+narrows the remaining probability bound for 5,328 through 5,517
+self-NANDs. It tests all nonzero relations, including linear
+combinations, on grids of 128 through 65,536 points. For example,
+through 5,339 gates a contributing relation on the 128-point grid
+can have at most four orders represented ten times after the
+first request. The probability of the remaining histories is open.
+
 The [sixty-fourth-turn result](lean/FormalProof4FHE/docs/PBSCheck.md#removing-all-sixty-fourth-turn-relations)
 removes every relation of order at most 64 from the open probability
 term for 5,325 through 5,517 self-NANDs. The known charge stays at
