@@ -99,6 +99,11 @@ be followed by linked gates up to 5,316 distinct NANDs at $1/84$
 and $G/2^{40}$. These bounds need no additional randomness or
 independence of intermediate errors.
 
+[Counting the switched body with the angles](lean/FormalProof4FHE/docs/PBSCheck.md#counting-first-frames-with-the-switched-body)
+reduces the maximum probability of an initial self-NAND frame from
+$2786/N$ to $311/N$ at each fixed key. This nearly ninefold gain
+also applies to the sufficient bound for later first failures.
+
 [Backward counting from one shared ring table](lean/FormalProof4FHE/docs/PBSCheck.md#starting-the-backward-search-from-the-shared-ring-table)
 bounds the joint failure of a self-NAND chain by $2^{-81}$ through
 4,873 gates and $2^{-56}$ through 5,005 at every radius from $1/42$
