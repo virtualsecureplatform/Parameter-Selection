@@ -81,6 +81,13 @@ for 5,117 self-NANDs at $1/76$ turn.
 Use `--tfhepp-proof` before the command name to export
 a checked theorem with local transform coefficients.
 
+[Lean also certifies](lean/FormalProof4FHE/docs/PBSCheck.md#removing-certified-gates-from-the-remaining-sum)
+arbitrary wiring through 2,299 distinct NANDs at $1/80$ turn and
+$G/2^{40}$ joint failure. A prefix of up to 1,912 distinct pairs
+can be extended to 5,176 gates at $1/69$ if every later gate reads
+the previous result. At $1/42$ the unresolved sum now omits every
+certified prefix and every individually certified gate.
+
 For a fixed NAND circuit of any depth, [the rotation counts](lean/FormalProof4FHE/docs/PBSCheck.md#counting-only-the-current-rotation-frame)
 give a two-sided estimate from the actual shared-key execution.
 At 1/42 turn the difference can be bounded by $G/2^{62}$ for
