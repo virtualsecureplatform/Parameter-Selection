@@ -99,6 +99,12 @@ be followed by linked gates up to 5,316 distinct NANDs at $1/84$
 and $G/2^{40}$. These bounds need no additional randomness or
 independence of intermediate errors.
 
+The [thirty-second-turn result](lean/FormalProof4FHE/docs/PBSCheck.md#removing-all-thirty-second-turn-relations)
+reduces the known charge for 5,325 through 5,517 self-NANDs at $1/42$
+to $G/2^{190}+231/2^{40}$. Only relations with a coefficient of
+order at least 64 can contribute to the remaining comparison
+probability. Bounding that probability in general is still open.
+
 For self-NANDs a [mixed-coefficient count](lean/FormalProof4FHE/docs/PBSCheck.md#counting-mixed-coefficients-in-the-actual-order)
 bounds a specified relation with two sufficiently frequent coefficients
 by $2^{-16291}$ on the existing tape event. The coefficients may
