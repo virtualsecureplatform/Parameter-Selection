@@ -69,17 +69,25 @@ run the following commands in `lean/FormalProof4FHE`.
 
 ```sh
 scripts/pbs-check stock-circuit 84 joint 2 0,1 0,2 1,2 3,4
-scripts/pbs-check stock-chain self 5238
-scripts/pbs-check stock-chain self 5197 76 joint
+scripts/pbs-check stock-chain self 5269
+scripts/pbs-check stock-chain self 5240 76 joint
 ```
 
 The first checks all four gates of XOR at $1/84$ turn and $2^{-40}$ jointly. Inputs
 are wires 0 and 1 and the results are wires 2 through 5 in order.
 The second checks repeated self-NANDs at $1/84$ turn with a joint
-budget of $5238/2^{40}$. The third uses a single $2^{-40}$ budget
-for 5,197 self-NANDs at $1/76$ turn.
+budget of $5269/2^{40}$. The third uses a single $2^{-40}$ budget
+for 5,240 self-NANDs at $1/76$ turn.
 Use `--tfhepp-proof` before the command name to export
 a checked theorem with local transform coefficients.
+
+[Using the observed elimination count](lean/FormalProof4FHE/docs/PBSCheck.md#charging-the-observed-number-of-eliminations)
+certifies 5,270 linked NANDs at $1/83$ turn or 5,262 at $1/86$ with
+joint failure at most $G/2^{40}$. With one $2^{-40}$ budget it
+certifies 5,240 at $1/76$. An opening of 2,048 arbitrary gates can
+be followed by linked gates up to 5,263 distinct NANDs at $1/84$
+and $G/2^{40}$. These bounds need no additional randomness or
+independence of intermediate errors.
 
 [One finite test for all lengths](lean/FormalProof4FHE/docs/PBSCheck.md#one-first-visit-test-for-every-prefix)
 weights a rotation by the reciprocal of its first visit time after
