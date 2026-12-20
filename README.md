@@ -81,6 +81,13 @@ for 5,136 self-NANDs at $1/76$ turn.
 Use `--tfhepp-proof` before the command name to export
 a checked theorem with local transform coefficients.
 
+[A branching prefix](lean/FormalProof4FHE/docs/PBSCheck.md#branching-prefixes-and-linked-continuations)
+of 2,048 arbitrary NANDs may be followed by gates reading the
+previous output, up to 5,196 gates in all at $1/82$ turn and
+$G/2^{40}$ joint failure. Duplicate pairs are allowed. With
+1,994 arbitrary gates at the start, a single $2^{-40}$ budget
+covers 5,127 total gates at $1/78$.
+
 [The arbitrary wiring theorem](lean/FormalProof4FHE/docs/PBSCheck.md#counting-the-difference-of-two-probes)
 covers 2,466 distinct NANDs at $1/80$ turn or 2,452 at $1/86$ with
 $G/2^{40}$ joint failure. At $1/77$ it covers 2,420 distinct NANDs
