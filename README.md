@@ -99,6 +99,13 @@ covers all 1,356 arbitrarily wired NANDs at $1/76$ and the
 18-NAND two-bit adder at $1/79$. Longer dependent histories
 remain open.
 
+[Charging one gate at a time](lean/FormalProof4FHE/docs/PBSCheck.md#charging-only-the-requested-outputs)
+certifies arbitrary wiring through 1,989 distinct NANDs with joint failure
+at most $G/2^{40}$ at $1/72$ turn. One $2^{-40}$ budget covers 1,957
+distinct NANDs at $1/55$. For circuits of any length $L$, the bound
+is $L/2^{40}$ at $1/72$ when each gate and its ancestors use at most
+1,962 distinct NANDs. Every test uses the same evaluation key throughout.
+
 [Arbitrary NAND wiring under a single key](lean/FormalProof4FHE/docs/PBSCheck.md#bounding-the-first-failure-on-the-whole-graph)
 is certified through 1,404 distinct gates at $1/72$ turn and $G/2^{40}$
 joint failure, or 1,385 at $1/55$ with a single $2^{-40}$ budget.
