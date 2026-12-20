@@ -97,6 +97,12 @@ be followed by linked gates up to 5,285 distinct NANDs at $1/84$
 and $G/2^{40}$. These bounds need no additional randomness or
 independence of intermediate errors.
 
+[Comparing two switch requests under a common ring tape](lean/FormalProof4FHE/docs/PBSCheck.md#comparing-two-translated-switch-requests)
+bounds the fraction matching a translated query and mask prefix
+within 64 low-word units by $2^{-6928}$ on average. The translation
+can use the whole ring tape. Transferring this count to later
+adaptive requests requires a bound on how often each pair occurs.
+
 [One finite test for all lengths](lean/FormalProof4FHE/docs/PBSCheck.md#one-first-visit-test-for-every-prefix)
 weights a rotation by the reciprocal of its first visit time after
 deducting the cost already paid. It covers all prefixes of a fixed
