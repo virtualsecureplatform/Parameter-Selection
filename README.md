@@ -70,16 +70,25 @@ run the following commands in `lean/FormalProof4FHE`.
 ```sh
 scripts/pbs-check stock-circuit 84 joint 2 0,1 0,2 1,2 3,4
 scripts/pbs-check stock-chain self 5323
-scripts/pbs-check stock-chain self 5294 76 joint
+scripts/pbs-check stock-chain self 5297 76 joint
 ```
 
 The first checks all four gates of XOR at $1/84$ turn and $2^{-40}$ jointly. Inputs
 are wires 0 and 1 and the results are wires 2 through 5 in order.
 The second checks repeated self-NANDs at $1/84$ turn with a joint
-budget of $5323/2^{40}$. The third uses a single $2^{-40}$ budget
-for 5,294 self-NANDs at $1/76$ turn.
+budget of $5323/2^{41}$. The third uses a single $2^{-40}$ budget
+for 5,297 self-NANDs at $1/76$ turn.
 Use `--tfhepp-proof` before the command name to export
 a checked theorem with local transform coefficients.
+
+[One weighted count of stalled requests](lean/FormalProof4FHE/docs/PBSCheck.md#a-single-weighted-count-of-stalls)
+certifies 5,327 linked NANDs at $1/82$ turn, 5,326 at $1/84$ or
+5,319 at $1/86$ with joint failure at most $G/2^{40}$. Each gate
+after the first uses its predecessor at least once. One $2^{-40}$
+budget covers 5,297 at $1/76$. With 2,048 arbitrarily wired opening
+gates and a linked continuation, the bound is $G/2^{40}$ at $1/84$
+through 5,319 distinct requests. All gates use the same key and
+reuse the original ciphertexts.
 
 [Summing the charges for groups of requests](lean/FormalProof4FHE/docs/PBSCheck.md#summing-the-charges-for-groups-of-requests)
 certifies 2,539 distinct NAND requests at $1/84$ turn, 2,538 at
@@ -91,13 +100,9 @@ $1/77$. These checks include fan-out and repeated operands.
 leaves two possible starting cells per mask in the linked proof.
 [Grouping adjacent lowest digits](lean/FormalProof4FHE/docs/PBSCheck.md#counting-adjacent-lowest-digits-together)
 saves more than 22 bits in the squared bound for stalled requests.
-[Using the observed elimination count](lean/FormalProof4FHE/docs/PBSCheck.md#charging-the-observed-number-of-eliminations)
-certifies 5,323 linked NANDs at $1/84$ turn or 5,316 at $1/86$ with
-joint failure at most $G/2^{40}$. With one $2^{-40}$ budget it
-certifies 5,294 at $1/76$. An opening of 2,048 arbitrary gates can
-be followed by linked gates up to 5,316 distinct NANDs at $1/84$
-and $G/2^{40}$. These bounds need no additional randomness or
-independence of intermediate errors.
+[Weighting stalls by the number of eliminations](lean/FormalProof4FHE/docs/PBSCheck.md#a-single-weighted-count-of-stalls)
+then controls the cost of a lost translation at every later step
+without adding randomness or assuming independence of intermediate errors.
 
 The [thirty-second-turn result](lean/FormalProof4FHE/docs/PBSCheck.md#removing-all-thirty-second-turn-relations)
 reduces the known charge for 5,325 through 5,517 self-NANDs at $1/42$
@@ -110,17 +115,11 @@ bounds a specified relation with two sufficiently frequent coefficients
 by $2^{-16291}$ on the existing tape event. The coefficients may
 occur in any order. This argument retains every phase transition.
 
-For [chains of self-NANDs](lean/FormalProof4FHE/docs/PBSCheck.md#balanced-parity-relations-for-self-nands)
-of length 5,325 through 5,517 the known failure cost at $1/42$
-turn is down to $G/2^{190}+232/2^{40}$. The outstanding probability
-only counts histories where every parity relation and its complement
-have at least 1,491 positions and at least 5,268 requests provide
-pivots. The longer-chain theorem gives smaller explicit cutoffs.
-
-For [self-NANDs through 5,517 gates](lean/FormalProof4FHE/docs/PBSCheck.md#self-nand-chains-and-sixteenth-turn-relations)
-the remaining comparison now omits all sixteenth-turn relations.
-Only relations with a coefficient of additive order 32 or higher
-enter that test. It is open beyond the unconditional 5,324-gate range.
+For [self-NANDs](lean/FormalProof4FHE/docs/PBSCheck.md#balanced-parity-relations-for-self-nands)
+of length 5,328 through 5,517 the remaining comparison only
+counts histories where every nonzero parity relation and its
+complement have at least 1,491 positions and at least 5,268
+requests provide pivots.
 
 [A new shared-key test](lean/FormalProof4FHE/docs/PBSCheck.md#continuing-after-a-dependent-request)
 can use later requests even when an earlier one is dependent.
