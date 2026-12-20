@@ -81,6 +81,13 @@ for 5,117 self-NANDs at $1/76$ turn.
 Use `--tfhepp-proof` before the command name to export
 a checked theorem with local transform coefficients.
 
+[The linked-chain theorem](lean/FormalProof4FHE/docs/PBSCheck.md#counting-the-last-unequal-gadget-row)
+covers 5,196 NANDs at $1/82$ turn or 5,180 at $1/86$, each with
+$G/2^{40}$ joint failure. It also covers 5,136 gates at $1/76$ with
+one joint $2^{-40}$ budget. At $1/42$ the first 5,176 gates use
+at most $284/2^{40}$. Proving the remaining sum small enough for
+every longer chain still requires a shared-key concentration bound.
+
 [Lean also certifies](lean/FormalProof4FHE/docs/PBSCheck.md#removing-certified-gates-from-the-remaining-sum)
 arbitrary wiring through 2,299 distinct NANDs at $1/80$ turn and
 $G/2^{40}$ joint failure. A prefix of up to 1,912 distinct pairs
