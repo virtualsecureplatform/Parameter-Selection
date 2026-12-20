@@ -99,6 +99,11 @@ be followed by linked gates up to 5,316 distinct NANDs at $1/84$
 and $G/2^{40}$. These bounds need no additional randomness or
 independence of intermediate errors.
 
+[The full-record comparison](lean/FormalProof4FHE/docs/PBSCheck.md#comparing-rounded-records-one-column-at-a-time)
+has a proved limit. At 8,020 requests, all histories reachable under a
+shared switch table together have comparison mass at most $2^{-1380}$.
+This distinguishes the two experiments without implying a NAND error.
+
 [Cyclic rotation and signed digit counts](lean/FormalProof4FHE/docs/PBSCheck.md#counting-cyclic-rotations-and-signed-digit-records)
 give a fixed-phase frame bound of $229/2048^{631}$ and a
 $2^{-2711}$ volume bound per one-neighbor target, including a repeated pair.
