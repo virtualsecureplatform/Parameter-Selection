@@ -99,6 +99,10 @@ be followed by linked gates up to 5,316 distinct NANDs at $1/84$
 and $G/2^{40}$. These bounds need no additional randomness or
 independence of intermediate errors.
 
+[The first 5,272 continuations](lean/FormalProof4FHE/docs/PBSCheck.md#removing-a-block-of-5272-continuations)
+now cost at most $311/2^{49}$ as a single block in the self-NAND
+comparison. The remaining signed cost at longer lengths is open.
+
 [A 16-bit phase word and a bit](lean/FormalProof4FHE/docs/PBSCheck.md#reducing-the-comparison-to-a-phase-word-and-a-bit)
 suffice for the exact comparison recurrence for repeated NAND. The
 signed cost of sharing the switch masks remains explicit. The new
