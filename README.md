@@ -97,6 +97,14 @@ be followed by linked gates up to 5,285 distinct NANDs at $1/84$
 and $G/2^{40}$. These bounds need no additional randomness or
 independence of intermediate errors.
 
+[A two-sided bound for arbitrary fixed NAND circuits](lean/FormalProof4FHE/docs/PBSCheck.md#first-misses-covered-by-changes-to-earlier-low-bits)
+isolates the mass $R$ of first radius misses outside a test on the gate
+and its operand producers, after the input and key guards. With two
+earlier cells chosen from the realized history and $G\le2^{40}$, the
+failure probability is between $R$ and $R+G2^{-r}$, with $r=88,82,46$
+at radii $1/42,1/44,1/48$. Bounding $R$ for unrestricted circuits
+remains open.
+
 [Using the four discarded bits of earlier responses](lean/FormalProof4FHE/docs/PBSCheck.md#using-the-four-discarded-bits-of-earlier-responses)
 bounds nonnegative tests of the next switched mask on histories
 passing a stride-16 test by $1+2048n$ times the uniform average
