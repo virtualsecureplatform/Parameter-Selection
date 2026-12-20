@@ -99,6 +99,12 @@ be followed by linked gates up to 5,316 distinct NANDs at $1/84$
 and $G/2^{40}$. These bounds need no additional randomness or
 independence of intermediate errors.
 
+[The first-failure comparison](lean/FormalProof4FHE/docs/PBSCheck.md#charging-only-first-failures-at-uncovered-gates)
+retains the signed effects of reusing the switch table. At radii $1/42$,
+$1/44$ and $1/48$ a gate can use a joint certificate for its own
+dependencies, even in a wider graph. The remaining inequality covers
+only gates that lack these certificates.
+
 [The full-record comparison](lean/FormalProof4FHE/docs/PBSCheck.md#comparing-rounded-records-one-column-at-a-time)
 has a proved limit. At 8,020 requests, all histories reachable under a
 shared switch table together have comparison mass at most $2^{-1380}$.
