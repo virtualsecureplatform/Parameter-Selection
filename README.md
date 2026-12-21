@@ -104,6 +104,15 @@ saves more than 22 bits in the squared bound for stalled requests.
 then controls the cost of a lost translation at every later step
 without adding randomness or assuming independence of intermediate errors.
 
+The [one-hundred-twenty-eighth-turn result](lean/FormalProof4FHE/docs/PBSCheck.md#removing-all-one-hundred-twenty-eighth-turn-relations)
+removes every unpaid relation on the 128-point grid (`512` dividing
+all entries) from the open probability term for 5,325 through 5,517
+self-NANDs, while keeping the known charge at $G/2^{190}+231/2^{40}$
+at $1/42$ turn. Every relation left in the remaining price sum now has
+a coefficient of order at least 256, and a repeated `(Cipher × Bool)`
+state on a non-failing prefix certifies the entire infinite self-NAND
+orbit under that fixed sample.
+
 The [coefficient-order test](lean/FormalProof4FHE/docs/PBSCheck.md#counting-distinct-coefficient-orders-in-a-shared-key-history)
 narrows the remaining probability bound for 5,328 through 5,517
 self-NANDs. It tests all nonzero relations, including linear
