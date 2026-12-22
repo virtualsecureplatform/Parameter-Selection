@@ -104,6 +104,15 @@ saves more than 22 bits in the squared bound for stalled requests.
 then controls the cost of a lost translation at every later step
 without adding randomness or assuming independence of intermediate errors.
 
+[Coupled quarter-wave order mixing and post-rank chains](lean/FormalProof4FHE/docs/PBSCheck.md#coupled-quarter-wave-order-mixing-and-post-rank-chains)
+pairs adjacent dyadic orders on the $4\times4$ grid (`9,601` bits/pair
+at 10 occurrences per order and `9,796` bits/pair at 19 occurrences) at
+zero extra union-bound cost, and extends the $G/2^{190}+231/2^{40}$
+order-band probability reduction past the 5,516-column keyswitch rank
+ceiling to all $5,325 \le G \le 2^{40}$ self-NANDs (`< d` represented
+orders through 5,892..5,542 gates on grids $d = 7..12$ at threshold 10,
+and through 5,924..5,536 gates on grids $d = 7..13$ at threshold 19).
+
 The [one-hundred-twenty-eighth-turn result](lean/FormalProof4FHE/docs/PBSCheck.md#removing-all-one-hundred-twenty-eighth-turn-relations)
 removes every unpaid relation on the 128-point grid (`512` dividing
 all entries) from the open probability term for 5,325 through 5,517
