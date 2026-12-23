@@ -104,6 +104,16 @@ saves more than 22 bits in the squared bound for stalled requests.
 then controls the cost of a lost translation at every later step
 without adding randomness or assuming independence of intermediate errors.
 
+[Post-rank low-order elimination](lean/FormalProof4FHE/docs/PBSCheck.md#post-rank-low-order-elimination)
+breaks the 5,517 keyswitch-rank ceiling for all low-order grids
+$d=1..5$: every unpaid relation of order $\le 32$ (`2048 ∣ q_j`) is
+eliminated through 5,837 self-NANDs (`+320` past 5,517), every unpaid
+relation of order $\le 16$ (`4096 ∣ q_j`) through 5,975 self-NANDs
+(`+458`), and non-half-turn relations of order $\le 16, 8, 4$ through
+6,100, 6,422, and 6,780 self-NANDs respectively, while keeping the
+full $5,325 \le G \le 2^{40}$ probability bound
+$r_{\text{postLow}} + G 2^{-p} + 231/2^{40}$ (`5/2^56` batch charge).
+
 [Coupled quarter-wave order mixing and post-rank chains](lean/FormalProof4FHE/docs/PBSCheck.md#coupled-quarter-wave-order-mixing-and-post-rank-chains)
 pairs adjacent dyadic orders on the $4\times4$ grid (`9,601` bits/pair
 at 10 occurrences per order and `9,796` bits/pair at 19 occurrences) at
