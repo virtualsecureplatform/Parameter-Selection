@@ -96,6 +96,16 @@ $1/85$ or 2,530 at $1/86$ for arbitrary wiring and joint failure
 at most $G/2^{40}$. A single $2^{-40}$ budget covers 2,505 at
 $1/77$. These checks include fan-out and repeated operands.
 
+[Arbitrary-wiring 3,000-gate certification](lean/FormalProof4FHE/docs/PBSCheck.md#arbitrary-wiring-3000-gate-certification-circuitfringewide)
+(`Circuit.FringeWide`) expands the unrestricted arbitrary-wiring stock
+TFHEpp NAND DAG bound to **3,000 distinct gates** at $1/82$ and $1/84$
+turn (2,997 at $1/85$, 2,985 at $1/86$) with joint failure at most
+$G/2^{40}$, and **2,941 distinct gates** at $1/77$ (2,938 at $1/78$)
+under a single $2^{-40}$ budget, plus a standalone multi-cone covering
+corollary (`cone_cover_per77`) certifying arbitrary-size DAGs at
+$G/2^{40}$ for $42 \le d \le 77$ whenever every gate's covered ancestor
+cone has at most 2,941 distinct gates.
+
 [Counting the switched body and mask together](lean/FormalProof4FHE/docs/PBSCheck.md#following-the-switched-body-and-mask-together)
 leaves two possible starting cells per mask in the linked proof.
 [Grouping adjacent lowest digits](lean/FormalProof4FHE/docs/PBSCheck.md#counting-adjacent-lowest-digits-together)
